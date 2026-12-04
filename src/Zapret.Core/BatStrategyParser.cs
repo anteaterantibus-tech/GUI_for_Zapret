@@ -4,12 +4,19 @@ using System.Text.RegularExpressions;
 namespace Zapret.Core;
 
 /// <summary>
-/// Converts the upstream .bat launchers into a structured winws command line.
+/// Converts the upstream .bat launchers into a structured command line.
 /// The .bat files stay the source of truth, so an upstream update can be picked up
 /// without editing the GUI: only the strategy list is re-read.
+///
+/// 1.x launchers start bin\winws.exe with --dpi-desync options.
+/// 2.x launchers start bin\winws2.exe with --lua-desync options and may contain
+/// an empty line in the middle of the caret continuation (upstream uses it for
+/// readability), so blank lines must not terminate the command.
 /// </summary>
 public static class BatStrategyParser
 {
+    private static readonly Regex EngineExe = new(@"winws2?\.exe", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public static Strategy Parse(string batPath, ZapretPaths paths)
     {
         var fileName = Path.GetFileName(batPath);
@@ -22,7 +29,7 @@ public static class BatStrategyParser
             FilePath = batPath,
             FileName = fileName,
             Name = name,
-            Note = StrategyCatalog.Get(name)
+            Note = StrategyCatalog.Get(name, paths.IsZapret2)
         };
 
         WinwsProfile? current = null;
@@ -36,7 +43,11 @@ public static class BatStrategyParser
             }
 
             var arg = ParseArg(token);
-            if (arg is null) continue;
+            if (arg is null)
+            {
+                if (!IsPlaceholder(token)) continue;
+                arg = new WinwsArg(token);
+            }
 
             if (current is null)
             {
@@ -78,29 +89,59 @@ public static class BatStrategyParser
         return bare.StartsWith("general", StringComparison.OrdinalIgnoreCase) ? "general" : bare;
     }
 
-    /// <summary>Joins the continued cmd.exe line that contains winws.exe and cuts everything before it.</summary>
+    /// <summary>
+    /// Joins the continued cmd.exe line that starts winws.exe or winws2.exe and
+    /// cuts everything before the executable. Empty lines inside the continuation
+    /// are kept as separators: upstream 2.x puts them between argument groups.
+    /// </summary>
     public static string BuildCommandText(string batPath)
     {
         var lines = File.ReadAllLines(batPath);
-        var start = Array.FindIndex(lines, l => l.Contains("winws.exe", StringComparison.OrdinalIgnoreCase));
+        var start = Array.FindIndex(lines, l => EngineExe.IsMatch(l));
         if (start < 0) return "";
 
         var sb = new StringBuilder();
+        var continuing = true;
+
         for (var i = start; i < lines.Length; i++)
         {
             var line = lines[i].TrimEnd();
+
+            if (line.Length == 0)
+            {
+                // A blank line ends the command only when the previous line did
+                // not end with a caret. Inside a continuation it is just a spacer.
+                if (continuing)
+                {
+                    sb.Append(' ');
+                    continue;
+                }
+                break;
+            }
+
             var continued = line.EndsWith("^", StringComparison.Ordinal);
             if (continued) line = line[..^1];
             sb.Append(line).Append(' ');
+            continuing = continued;
+
             if (!continued) break;
         }
 
         var text = sb.ToString();
-        var idx = text.IndexOf("winws.exe", StringComparison.OrdinalIgnoreCase);
-        if (idx < 0) return "";
-        // the exe path is usually quoted: cut the rest and drop the closing quote
-        var rest = text[(idx + "winws.exe".Length)..].TrimStart(' ', '\t', '"');
-        return rest;
+        var match = EngineExe.Match(text);
+        if (!match.Success) return "";
+
+        var idx = match.Index;
+        var length = match.Length;
+        var rest = text[(idx + length)..];
+
+        // The executable path is quoted in every upstream launcher, so the first
+        // non-space character is the closing quote of that path. Drop it before
+        // parsing arguments.
+        rest = rest.TrimStart(' ', '\t');
+        if (rest.StartsWith('"')) rest = rest[1..];
+
+        return rest.TrimStart(' ', '\t');
     }
 
     /// <summary>
@@ -155,6 +196,11 @@ public static class BatStrategyParser
         if (hasToken) tokens.Add(sb.ToString());
         return tokens;
     }
+
+    /// <summary>2.x puts whole argument groups into these placeholders.</summary>
+    public static bool IsPlaceholder(string token) =>
+        token.Equals("%YoutubeWSOptions%", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("%YoutubeWSProfile%", StringComparison.OrdinalIgnoreCase);
 
     private static WinwsArg? ParseArg(string token)
     {

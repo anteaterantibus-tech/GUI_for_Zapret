@@ -31,7 +31,7 @@
 
                     <StackPanel>
                         <TextBlock Text="Мои списки" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource AccentBrush}" Margin="2,0,0,4" />
+                                   Foreground="{DynamicResource AccentBrush}" Margin="2,0,0,4" />
                         <RadioButton x:Name="MyGeneralUserRadio" Content="list-general-user.txt" GroupName="listfile"
                                      FontSize="11.5" Margin="0,2" Checked="FileSelectionChanged" />
                         <RadioButton x:Name="MyExcludeUserRadio" Content="list-exclude-user.txt" GroupName="listfile"
@@ -40,7 +40,7 @@
                                      FontSize="11.5" Margin="0,2" Checked="FileSelectionChanged" />
 
                         <TextBlock Text="Списки сборки" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource MutedBrush}" Margin="2,12,0,4" />
+                                   Foreground="{DynamicResource MutedBrush}" Margin="2,12,0,4" />
                         <RadioButton x:Name="BuildGeneralRadio" Content="list-general.txt" GroupName="listfile"
                                      FontSize="11.5" Margin="0,2" Checked="FileSelectionChanged" />
                         <RadioButton x:Name="BuildGoogleRadio" Content="list-google.txt" GroupName="listfile"
@@ -101,7 +101,9 @@
                 </Grid>
             </Border>
 
-            <StackPanel Grid.Column="2">
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
                 <Border Style="{StaticResource Card}" Padding="12">
                     <StackPanel>
                         <Grid>
@@ -223,6 +225,31 @@
                                     Style="{StaticResource SmallButton}" Click="YouTubeInclude_Click"
                                     ToolTip="Восстановить list-google и убрать исключения" />
                         </StackPanel>
+
+                        <StackPanel x:Name="YouTubeWsPanel" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="YouTube WS" Style="{StaticResource Muted}" FontSize="11"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="YouTubeWsStatusText" Grid.Column="1" Style="{StaticResource Muted}"
+                                           VerticalAlignment="Center" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="YouTubeWsModeBox" Height="30" />
+                                <Button Content="Применить" Grid.Column="2" Style="{StaticResource SmallButton}"
+                                        Click="ApplyYouTubeWs_Click" />
+                            </Grid>
+                            <TextBlock x:Name="YouTubeWsHint" Style="{StaticResource Muted}" FontSize="10"
+                                       Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -250,7 +277,8 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-            </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </UserControl>

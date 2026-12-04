@@ -1,3 +1,5 @@
+using Microsoft.Win32;
+
 namespace Zapret.Core;
 
 public enum ServiceState
@@ -39,18 +41,20 @@ public sealed class ServiceManager
     }
 
     /// <summary>Strategy file name recorded for the installed service, if any.</summary>
-    public async Task<string?> GetInstalledStrategyAsync(CancellationToken ct = default)
+    public Task<string?> GetInstalledStrategyAsync(CancellationToken ct = default)
     {
-        var result = await WindowsProcess.RegQueryAsync($@"HKLM\System\CurrentControlSet\Services\{ServiceName}", StrategyValueName).ConfigureAwait(false);
-        if (!result.Ok) return null;
-        foreach (var line in result.Output.Split('\n'))
+        // Read the registry directly: reg.exe writes its output in the OEM code
+        // page, which corrupts Cyrillic paths when decoded as UTF-8.
+        try
         {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith(StrategyValueName, StringComparison.OrdinalIgnoreCase)) continue;
-            var parts = trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length >= 3) return string.Join(' ', parts.Skip(2));
+            using var key = Registry.LocalMachine.OpenSubKey($@"System\CurrentControlSet\Services\{ServiceName}");
+            var value = key?.GetValue(StrategyValueName) as string;
+            return Task.FromResult(string.IsNullOrWhiteSpace(value) ? null : value);
         }
-        return null;
+        catch
+        {
+            return Task.FromResult<string?>(null);
+        }
     }
 
     public async Task<bool> InstallAsync(Strategy strategy, GameFilter gameFilter, CancellationToken ct = default)
@@ -60,7 +64,11 @@ public sealed class ServiceManager
 
         await UninstallAsync(ct).ConfigureAwait(false);
 
-        var args = WinwsCommandBuilder.BuildArgs(strategy, gameFilter, _paths);
+        var args = WinwsCommandBuilder.BuildArgs(strategy, gameFilter, _paths).ToList();
+        // 2.x resolves the lua paths from the executable folder; the service starts
+        // in System32, so ask winws2 to chdir to its own directory first.
+        if (_paths.IsZapret2) args.Insert(0, "--chdir");
+
         var binPath = WinwsCommandBuilder.Quote(_paths.WinwsExe) + " " + WinwsCommandBuilder.Join(args);
 
         var create = await WindowsProcess.ScAsync("create", ServiceName,
@@ -73,35 +81,35 @@ public sealed class ServiceManager
         await WindowsProcess.RunAsync("reg.exe", new[]
         {
             "add", $@"HKLM\System\CurrentControlSet\Services\{ServiceName}",
-            "/v", StrategyValueName, "/t", "REG_SZ", "/d", strategy.FileName, "/f"
+            "/v", StrategyValueName, "/t", "REG_SZ", "/d", Path.GetFileNameWithoutExtension(strategy.FileName), "/f"
         }).ConfigureAwait(false);
 
         var start = await WindowsProcess.ScAsync("start", ServiceName).ConfigureAwait(false);
         return start.Ok || start.Output.Contains("1056", StringComparison.Ordinal); // already running
     }
 
-    /// <summary>ImagePath of the installed service, e.g. "\"C:\zapret\bin\winws.exe\" --wf-tcp=...".</summary>
-    public async Task<string?> GetImagePathAsync(CancellationToken ct = default)
+    /// <summary>ImagePath of the installed service, e.g. "\"C:\zapret\bin\winws2.exe\" --chdir ...".</summary>
+    public Task<string?> GetImagePathAsync(CancellationToken ct = default)
     {
-        var result = await WindowsProcess.RegQueryAsync($@"HKLM\System\CurrentControlSet\Services\{ServiceName}", "ImagePath").ConfigureAwait(false);
-        if (!result.Ok) return null;
-
-        foreach (var line in result.Output.Split('\n'))
+        try
         {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith("ImagePath", StringComparison.OrdinalIgnoreCase)) continue;
-            var match = System.Text.RegularExpressions.Regex.Match(trimmed, @"REG_(?:EXPAND_)?SZ\s+(.+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (match.Success) return match.Groups[1].Value.Trim();
+            using var key = Registry.LocalMachine.OpenSubKey($@"System\CurrentControlSet\Services\{ServiceName}");
+            var value = key?.GetValue("ImagePath") as string;
+            return Task.FromResult(string.IsNullOrWhiteSpace(value) ? null : value);
         }
-        return null;
+        catch
+        {
+            return Task.FromResult<string?>(null);
+        }
     }
 
-    /// <summary>True when the service exists and points to this distribution.</summary>
+    /// <summary>True when the service exists and points to either engine in this distribution.</summary>
     public async Task<bool> IsInstalledForAsync(ZapretPaths paths, CancellationToken ct = default)
     {
         var imagePath = await GetImagePathAsync(ct).ConfigureAwait(false);
         return imagePath is not null &&
-               imagePath.Contains(paths.WinwsExe, StringComparison.OrdinalIgnoreCase);
+               (imagePath.Contains(paths.Winws2Exe, StringComparison.OrdinalIgnoreCase) ||
+                imagePath.Contains(paths.LegacyWinwsExe, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Restarts the installed service, used after changing list files.</summary>
@@ -138,7 +146,7 @@ public sealed class ServiceManager
             await WindowsProcess.ScAsync("delete", ServiceName).ConfigureAwait(false);
         }
 
-        WindowsProcess.KillAll("winws");
+        WindowsProcess.KillAllEngines();
         return await WindowsProcess.GetServiceStateAsync(ServiceName, ct).ConfigureAwait(false) is null;
     }
 

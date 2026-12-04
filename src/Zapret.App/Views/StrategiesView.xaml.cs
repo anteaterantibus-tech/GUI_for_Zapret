@@ -50,7 +50,7 @@ public partial class StrategiesView : UserControl, IRefreshableView
             return;
         }
 
-        SubtitleText.Text = $"Найдено стратегий: {AppState.Strategies.Count}. Команды запуска читаются из .bat файлов сборки zapret {AppState.InstalledVersion}.";
+        SubtitleText.Text = $"Найдено стратегий: {AppState.Strategies.Count}. Команды запуска читаются из .bat файлов сборки zapret {AppState.InstalledVersion} ({AppState.Paths?.EngineDisplay}).";
 
         var selectedName = AppState.Selected?.Name;
         StrategyList.ItemsSource = AppState.Strategies;
@@ -121,21 +121,24 @@ public partial class StrategiesView : UserControl, IRefreshableView
 
     private static string ExpandPorts(string ports) =>
         ports.Replace("%GameFilterTCP%", AppState.GameFilter.EffectiveTcpPorts, StringComparison.OrdinalIgnoreCase)
-             .Replace("%GameFilterUDP%", AppState.GameFilter.EffectiveUdpPorts, StringComparison.OrdinalIgnoreCase);
+             .Replace("%GameFilterUDP%", AppState.GameFilter.EffectiveUdpPorts, StringComparison.OrdinalIgnoreCase)
+             .Replace("%GameFilter%", AppState.GameFilter.EffectiveTcpPorts, StringComparison.OrdinalIgnoreCase);
 
     private void AddChip(string text, string brushKey)
     {
+        var label = new TextBlock
+        {
+            Text = text,
+            FontSize = 11.5,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxWidth = 420
+        };
+        label.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+
         var chip = new Border
         {
             Style = (Style)FindResource("Chip"),
-            Child = new TextBlock
-            {
-                Text = text,
-                FontSize = 11.5,
-                Foreground = (Brush)FindResource(brushKey),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = 420
-            }
+            Child = label
         };
         ChipsPanel.Children.Add(chip);
     }
@@ -145,18 +148,19 @@ public partial class StrategiesView : UserControl, IRefreshableView
         var stack = new StackPanel();
         stack.Children.Add(new TextBlock
         {
-            Text = $"#{number}   {profile.Ports}",
+            Text = $"#{number}   {profile.Ports}" + (string.IsNullOrWhiteSpace(profile.Name) ? "" : "   " + profile.Name),
             FontWeight = FontWeights.SemiBold,
             FontSize = 12.5
         });
-        stack.Children.Add(new TextBlock
+        var scope = new TextBlock
         {
             Text = profile.Scope,
             FontSize = 11.5,
-            Foreground = (Brush)FindResource("MutedBrush"),
             Margin = new Thickness(0, 2, 0, 0),
             TextWrapping = TextWrapping.Wrap
-        });
+        };
+        scope.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        stack.Children.Add(scope);
         stack.Children.Add(new TextBlock
         {
             Text = $"desync={profile.Desync}   repeats={profile.Repeats}   split-pos={profile.SplitPos}   seqovl={profile.SeqOvl}",
@@ -172,16 +176,17 @@ public partial class StrategiesView : UserControl, IRefreshableView
             TextWrapping = TextWrapping.Wrap
         });
 
-        return new Border
+        var card = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x15, 0x1D, 0x28)),
-            BorderBrush = (Brush)FindResource("BorderBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10, 8, 10, 8),
             Margin = new Thickness(0, 0, 0, 8),
             Child = stack
         };
+        card.SetResourceReference(Border.BackgroundProperty, "ProfileCardBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        return card;
     }
 
     private void StrategyList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -414,7 +419,7 @@ public partial class StrategiesView : UserControl, IRefreshableView
 
         if (files.Count == 0)
         {
-            MainWindow.ShowError("В выбранных файлах нет стратегий: нужен .bat с командой winws.");
+            MainWindow.ShowError("В выбранных файлах нет стратегий: нужен .bat с командой winws.exe или winws2.exe.");
             return;
         }
 

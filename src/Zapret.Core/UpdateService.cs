@@ -8,7 +8,7 @@ namespace Zapret.Core;
 public static class AppInfo
 {
     public const string Name = "Zapret Control";
-    public const string Version = "1.0.14";
+    public const string Version = "2.0.0";
 
     /// <summary>
     /// The portable build is the exe whose file name carries the Portable suffix.
@@ -60,7 +60,7 @@ public sealed class UpdateOptions
     /// <summary>Keep the current IPSet mode (none/any/loaded) instead of the archive one.</summary>
     public bool PreserveIpSet { get; set; } = true;
 
-    /// <summary>Keep utils/game_filter.enabled and the user list files.</summary>
+    /// <summary>Keep utils/game_filter.enabled, utils/youtube_ws.enabled and the user list files.</summary>
     public bool PreserveUserFiles { get; set; } = true;
 
     /// <summary>How to handle lists/*.txt and utils/targets.txt edited by hand.</summary>
@@ -340,11 +340,12 @@ public sealed class UpdateService
 
             var newRoot = FindDistributionRoot(workDir);
             if (newRoot is null)
-                throw new InvalidOperationException("Архив не похож на сборку zapret-discord-youtube: нет bin\\winws.exe.");
+                throw new InvalidOperationException("Архив не похож на сборку zapret-discord-youtube: нет bin\\winws.exe или bin\\winws2.exe.");
             if (!ValidateDistribution(newRoot, out var error))
                 throw new InvalidOperationException(error ?? "Архив не похож на сборку zapret-discord-youtube.");
 
-            result.NewVersion = GetInstalledVersion(new ZapretPaths(newRoot)) ?? Path.GetFileName(newRoot);
+            var newPaths = new ZapretPaths(newRoot);
+            result.NewVersion = GetInstalledVersion(newPaths) ?? Path.GetFileName(newRoot);
 
             log?.Report("Остановка текущей стратегии...");
             var service = new ServiceManager(paths);
@@ -353,7 +354,8 @@ public sealed class UpdateService
                 ? await service.GetInstalledStrategyAsync(ct).ConfigureAwait(false)
                 : null;
 
-            WindowsProcess.KillAllFrom(paths.WinwsExe);
+            WindowsProcess.KillAllFrom(paths.Winws2Exe);
+            WindowsProcess.KillAllFrom(paths.LegacyWinwsExe);
             if (result.ServiceWasInstalled)
                 await service.UninstallAsync(ct).ConfigureAwait(false);
             await Task.Delay(700, ct).ConfigureAwait(false);
@@ -375,10 +377,11 @@ public sealed class UpdateService
                 ? await FetchBaseFilesAsync(oldVersion, ct).ConfigureAwait(false)
                 : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            CopyDistribution(newRoot, paths.Root, options, baseFiles, ipsetLoaded, log, ct);
+            CopyDistribution(newRoot, paths.Root, options, baseFiles, ipsetLoaded, newPaths.IsZapret2, log, ct);
 
-            if (!File.Exists(paths.WinwsExe))
-                throw new InvalidOperationException("После обновления отсутствует bin\\winws.exe.");
+            var installedPaths = new ZapretPaths(paths.Root);
+            if (!installedPaths.IsValid)
+                throw new InvalidOperationException($"После обновления отсутствует bin\\{Path.GetFileName(installedPaths.WinwsExe)}.");
 
             result.Success = true;
             result.Message = "Обновление установлено.";
@@ -415,28 +418,38 @@ public sealed class UpdateService
 
     private static string? FindDistributionRoot(string dir)
     {
-        if (File.Exists(Path.Combine(dir, "bin", "winws.exe"))) return dir;
+        if (IsDistributionRoot(dir)) return dir;
 
         foreach (var sub in Directory.EnumerateDirectories(dir))
         {
-            if (File.Exists(Path.Combine(sub, "bin", "winws.exe"))) return sub;
+            if (IsDistributionRoot(sub)) return sub;
         }
         return null;
     }
 
+    private static bool IsDistributionRoot(string dir) =>
+        File.Exists(Path.Combine(dir, "bin", "winws2.exe")) ||
+        File.Exists(Path.Combine(dir, "bin", "winws.exe"));
+
     public static bool ValidateDistribution(string root, out string? error)
     {
         error = null;
-        if (!File.Exists(Path.Combine(root, "bin", "winws.exe"))) { error = "В архиве нет bin\\winws.exe."; return false; }
+        var isZapret2 = File.Exists(Path.Combine(root, "bin", "winws2.exe"));
+        var exe = Path.Combine(root, "bin", isZapret2 ? "winws2.exe" : "winws.exe");
+        if (!File.Exists(exe)) { error = "В архиве нет bin\\winws.exe или bin\\winws2.exe."; return false; }
         if (!File.Exists(Path.Combine(root, "bin", "WinDivert64.sys"))) { error = "В архиве нет bin\\WinDivert64.sys."; return false; }
         if (!Directory.Exists(Path.Combine(root, "lists"))) { error = "В архиве нет папки lists."; return false; }
         if (!Directory.Exists(Path.Combine(root, "utils"))) { error = "В архиве нет папки utils."; return false; }
         if (!Directory.EnumerateFiles(root, "general*.bat").Any()) { error = "В архиве нет стратегий general*.bat."; return false; }
+        if (isZapret2 && !Directory.Exists(Path.Combine(root, "lua"))) { error = "В архиве 2.x нет папки lua."; return false; }
         return true;
     }
 
     public static string Backup(string root)
     {
+        if (string.Equals(Path.GetPathRoot(root), root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Нельзя обновлять сборку, распакованную в корень диска. Перенесите её в отдельную папку.");
+
         var parent = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar)) ?? root;
         var name = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar));
         var backupRoot = Path.Combine(parent, "zapret-backups");
@@ -466,11 +479,28 @@ public sealed class UpdateService
 
     public static void RestoreBackup(string root, string backup)
     {
+        // A rollback must remove a new lua\ folder or a winws2.exe left by a failed
+        // 1.x -> 2.x migration. Only distribution directories are touched: a user
+        // folder next to the build or a drive root must never be wiped.
+        var distributionDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "bin", "lists", "utils", "lua"
+        };
+
         foreach (var dir in Directory.EnumerateDirectories(root))
         {
             var name = Path.GetFileName(dir);
             if (name.Equals("zapret-backups", StringComparison.OrdinalIgnoreCase)) continue;
-            if (Directory.Exists(Path.Combine(backup, name))) Directory.Delete(dir, true);
+            if (distributionDirs.Contains(name) || Directory.Exists(Path.Combine(backup, name)))
+                Directory.Delete(dir, true);
+        }
+
+        foreach (var file in Directory.EnumerateFiles(root))
+        {
+            var name = Path.GetFileName(file);
+            if (name.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) &&
+                !File.Exists(Path.Combine(backup, name)))
+                File.Delete(file);
         }
 
         CopyDirectory(backup, root, skip: null);
@@ -515,12 +545,45 @@ public sealed class UpdateService
         UpdateOptions options,
         IReadOnlyDictionary<string, string> baseFiles,
         bool ipsetLoaded,
+        bool newIsZapret2,
         IProgress<string>? log,
         CancellationToken ct)
     {
-        // bin
-        CopyDirectory(Path.Combine(source, "bin"), Path.Combine(target, "bin"), skip: name =>
-            options.PreserveActiveFakes && name.StartsWith("ACTIVE_", StringComparison.OrdinalIgnoreCase));
+        // bin: on a fresh install the ACTIVE_* fakes must be copied; on an update
+        // an existing file is the user's replacement and is preserved.
+        var targetHadFiles = Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any();
+
+        var sourceBin = Path.Combine(source, "bin");
+        var targetBinForFakes = Path.Combine(target, "bin");
+        CopyDirectory(sourceBin, targetBinForFakes, skip: name =>
+            options.PreserveActiveFakes &&
+            name.StartsWith("ACTIVE_", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(targetBinForFakes, name)));
+
+        // Switching between 1.x and 2.x must not leave both engine executables in
+        // bin: the folder is detected by winws2.exe, and a stale exe would make the
+        // service point at the wrong engine.
+        var targetBin = Path.Combine(target, "bin");
+        var staleExe = Path.Combine(targetBin, newIsZapret2 ? "winws.exe" : "winws2.exe");
+        if (File.Exists(staleExe))
+        {
+            try
+            {
+                File.Delete(staleExe);
+                log?.Report("Удалён движок другой версии: bin\\" + Path.GetFileName(staleExe));
+            }
+            catch
+            {
+                // the new engine is still usable; the stale file is only confusing
+            }
+        }
+
+        // 2.x ships its Lua helpers in lua\ and loads them at startup.
+        var sourceLua = Path.Combine(source, "lua");
+        if (newIsZapret2 && Directory.Exists(sourceLua))
+        {
+            CopyDirectory(sourceLua, Path.Combine(target, "lua"), skip: null);
+        }
 
         // lists: merge instead of overwrite, user files are never touched
         var sourceLists = Path.Combine(source, "lists");
@@ -603,8 +666,9 @@ public sealed class UpdateService
             var name = Path.GetFileName(file);
             var destination = Path.Combine(targetUtils, name);
 
-            if (options.PreserveUserFiles &&
+            if (options.PreserveUserFiles && targetHadFiles &&
                 (name.Equals("game_filter.enabled", StringComparison.OrdinalIgnoreCase) ||
+                 name.Equals("youtube_ws.enabled", StringComparison.OrdinalIgnoreCase) ||
                  name.Equals("check_updates.enabled", StringComparison.OrdinalIgnoreCase)))
                 continue;
 
@@ -620,7 +684,7 @@ public sealed class UpdateService
         }
 
         // the user disabled the update check by deleting the flag: keep it disabled
-        if (options.PreserveUserFiles && !hadUpdateFlag)
+        if (options.PreserveUserFiles && targetHadFiles && !hadUpdateFlag)
         {
             var flag = Path.Combine(targetUtils, "check_updates.enabled");
             if (File.Exists(flag)) File.Delete(flag);
@@ -785,7 +849,17 @@ public sealed class UpdateService
         return text;
     }
 
-    /// <summary>Compares tags like 1.9.9d and 1.10.4. Returns 1 when a &gt; b.</summary>
+    /// <summary>Major number of a tag, e.g. 2 for 2.0.0 or v2.0.0-rc3.</summary>
+    public static int MajorVersion(string value)
+    {
+        var match = Regex.Match(value ?? "", @"^[vV]?(\d+)");
+        return match.Success && int.TryParse(match.Groups[1].Value, out var major) ? major : 0;
+    }
+
+    /// <summary>True when moving from 1.x to 2.x, where the engine itself changes.</summary>
+    public static bool IsMajorChange(string from, string to) => MajorVersion(to) > MajorVersion(from);
+
+    /// <summary>Compares tags like 1.9.9d, 1.10.4 and 2.0.0-rc3. Returns 1 when a &gt; b.</summary>
     public static int CompareVersions(string a, string b)
     {
         var pa = ParseVersion(a);
@@ -797,21 +871,41 @@ public sealed class UpdateService
             if (cmp != 0) return cmp;
         }
 
-        return string.CompareOrdinal(pa.Suffix, pb.Suffix);
+        // A pre-release (2.0.0-rc3) is older than the final release (2.0.0).
+        if (pa.PreRelease.Length == 0 && pb.PreRelease.Length > 0) return 1;
+        if (pa.PreRelease.Length > 0 && pb.PreRelease.Length == 0) return -1;
+
+        if (pa.PreRelease.Length > 0 && pb.PreRelease.Length > 0)
+        {
+            var cmp = string.CompareOrdinal(pa.PreRelease, pb.PreRelease);
+            if (cmp != 0) return cmp;
+
+            cmp = pa.PreNumber.CompareTo(pb.PreNumber);
+            if (cmp != 0) return cmp;
+        }
+
+        return string.CompareOrdinal(pa.Letters, pb.Letters);
     }
 
-    private static (int[] Numbers, string Suffix) ParseVersion(string value)
+    private static (int[] Numbers, string Letters, string PreRelease, int PreNumber) ParseVersion(string value)
     {
         var numbers = new int[3];
-        var match = Regex.Match(value ?? "", @"^[vV]?(\d+)(?:\.(\d+))?(?:\.(\d+))?([a-zA-Z]*)");
-        if (!match.Success) return (numbers, "");
+        var match = Regex.Match(value ?? "",
+            @"^[vV]?(\d+)(?:\.(\d+))?(?:\.(\d+))?([a-zA-Z]*)(?:-([a-zA-Z]+)(\d*))?");
+        if (!match.Success) return (numbers, "", "", 0);
 
         for (var i = 0; i < 3; i++)
         {
             var group = match.Groups[i + 1];
             numbers[i] = group.Success && int.TryParse(group.Value, out var n) ? n : 0;
         }
-        return (numbers, match.Groups[4].Value.ToLowerInvariant());
+
+        var preNumber = match.Groups[6].Success && int.TryParse(match.Groups[6].Value, out var pn) ? pn : 0;
+        return (
+            numbers,
+            match.Groups[4].Value.ToLowerInvariant(),
+            match.Groups[5].Value.ToLowerInvariant(),
+            preNumber);
     }
 }
 

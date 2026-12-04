@@ -30,7 +30,7 @@ if (-not (Test-Path -LiteralPath $appExe)) {
 }
 
 $pdf = Join-Path $root "docs\Руководство.pdf"
-$upstreamVersion = "1.10.4"
+$upstreamVersion = "2.0.0"
 $packageName = "ZapretControl-$Version"
 $packageDir = Join-Path $OutputDir $packageName
 $zipPath = Join-Path $OutputDir "$packageName.zip"
@@ -100,7 +100,8 @@ foreach ($userFile in @(
     (Join-Path $zapretDir "lists\list-general-user.txt"),
     (Join-Path $zapretDir "lists\list-exclude-user.txt"),
     (Join-Path $zapretDir "lists\ipset-exclude-user.txt"),
-    (Join-Path $zapretDir "utils\game_filter.enabled")
+    (Join-Path $zapretDir "utils\game_filter.enabled"),
+    (Join-Path $zapretDir "utils\youtube_ws.enabled")
 )) {
     if (Test-Path -LiteralPath $userFile) { Remove-Item -LiteralPath $userFile -Force }
 }

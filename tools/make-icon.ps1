@@ -1,10 +1,18 @@
 param(
-    [string]$Out = "..\src\Zapret.App\app.ico"
+    [string]$Out = "..\src\Zapret.App\app.ico",
+    [string]$Badge = "",
+    [string]$Preview = ""
 )
 
 Add-Type -AssemblyName System.Drawing
 
-function New-IconBitmap([int]$size) {
+# Resolve the default output relative to the script, not the shell's current
+# directory, so the command works from the repository root.
+if (-not [System.IO.Path]::IsPathRooted($Out)) {
+    $Out = Join-Path $PSScriptRoot $Out
+}
+
+function New-IconBitmap([int]$size, [string]$Badge) {
     $bmp = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
@@ -28,8 +36,8 @@ function New-IconBitmap([int]$size) {
     $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
         (New-Object System.Drawing.PointF(0, 0)),
         (New-Object System.Drawing.PointF($size, $size)),
-        [System.Drawing.Color]::FromArgb(255, 72, 199, 116),
-        [System.Drawing.Color]::FromArgb(255, 35, 132, 74))
+        [System.Drawing.Color]::FromArgb(255, 167, 139, 250),
+        [System.Drawing.Color]::FromArgb(255, 109, 40, 217))
     $g.FillPath($brush, $path)
 
     # subtle inner border
@@ -71,6 +79,43 @@ function New-IconBitmap([int]$size) {
     $g.FillPath($white, $glyph)
     $g.ResetClip()
 
+    # Version badge in the lower-right corner: a lavender disc with a "2".
+    # At 16 px the text is unreadable, so only the disc is drawn.
+    if (-not [string]::IsNullOrWhiteSpace($Badge)) {
+        $badgeSize = [float](104 * $scale)
+        $badgeX = [float]($size - $badgeSize - 10 * $scale)
+        $badgeY = [float]($size - $badgeSize - 10 * $scale)
+        $badgeRect = New-Object System.Drawing.RectangleF($badgeX, $badgeY, $badgeSize, $badgeSize)
+        $badgeRectShadow = New-Object System.Drawing.RectangleF(
+            [float]($badgeX + 3 * $scale), [float]($badgeY + 4 * $scale), $badgeSize, $badgeSize)
+
+        $badgeShadow = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(70, 30, 10, 60))
+        $g.FillEllipse($badgeShadow, $badgeRectShadow)
+
+        $badgeFill = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 247, 242, 255))
+        $g.FillEllipse($badgeFill, $badgeRect)
+
+        $badgePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 76, 29, 149), [float](7 * $scale))
+        $g.DrawEllipse($badgePen, $badgeRect)
+
+        if ($size -ge 32) {
+            $badgeFont = New-Object System.Drawing.Font(
+                $family, [float]($badgeSize * 0.64), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+            $badgeFormat = New-Object System.Drawing.StringFormat
+            $badgeFormat.Alignment = [System.Drawing.StringAlignment]::Center
+            $badgeFormat.LineAlignment = [System.Drawing.StringAlignment]::Center
+            $badgeTextBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 76, 29, 149))
+            $g.DrawString($Badge, $badgeFont, $badgeTextBrush, $badgeRect, $badgeFormat)
+            $badgeTextBrush.Dispose()
+            $badgeFont.Dispose()
+            $badgeFormat.Dispose()
+        }
+
+        $badgePen.Dispose()
+        $badgeFill.Dispose()
+        $badgeShadow.Dispose()
+    }
+
     $g.Dispose()
     return $bmp
 }
@@ -78,7 +123,7 @@ function New-IconBitmap([int]$size) {
 $sizes = @(256, 128, 64, 48, 32, 16)
 $images = @()
 foreach ($s in $sizes) {
-    $bmp = New-IconBitmap $s
+    $bmp = New-IconBitmap $s $Badge
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
     $images += ,@($s, $ms.ToArray())
@@ -121,9 +166,13 @@ $fs.Close()
 Write-Output "Wrote $resolved ($((Get-Item $resolved).Length) bytes, $($images.Count) sizes)"
 
 # preview PNG for visual check
-$preview = New-IconBitmap 256
-$previewPath = Join-Path $dir "..\..\docs\icon-preview.png"
+$previewBitmap = New-IconBitmap 256 $Badge
+if ([string]::IsNullOrWhiteSpace($Preview)) {
+    $previewPath = Join-Path (Split-Path -Parent $PSScriptRoot) "docs\icon-preview.png"
+} else {
+    $previewPath = $Preview
+}
 $previewPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($previewPath)
-$preview.Save($previewPath, [System.Drawing.Imaging.ImageFormat]::Png)
-$preview.Dispose()
+$previewBitmap.Save($previewPath, [System.Drawing.Imaging.ImageFormat]::Png)
+$previewBitmap.Dispose()
 Write-Output "Preview: $previewPath"

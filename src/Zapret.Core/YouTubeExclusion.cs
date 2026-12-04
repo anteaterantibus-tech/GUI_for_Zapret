@@ -106,13 +106,21 @@ public static class YouTubeExclusion
                 Write(paths.ListGoogle, string.Join('\n', kept).TrimEnd() + "\n");
             }
 
+            var wsNote = "";
+            if (paths.IsZapret2)
+            {
+                // GooglevideoWS would keep bypassing googlevideo.com, so switch it off too.
+                YouTubeWs.DisableForExclusion(paths);
+                wsNote = " YouTube WS выключен и восстановится кнопкой «Вернуть обход».";
+            }
+
             return new Result
             {
                 Success = true,
                 RemovedFromGoogle = removed,
                 AddedExclusions = added,
                 BackupPath = backup,
-                Message = $"YouTube исключён из обхода: добавлено исключений {added}, убрано из list-google {removed}. Перезапустите обход."
+                Message = $"YouTube исключён из обхода: добавлено исключений {added}, убрано из list-google {removed}.{wsNote} Перезапустите обход."
             };
         }
         catch (Exception ex)
@@ -151,12 +159,14 @@ public static class YouTubeExclusion
                 Write(paths.ListExcludeUser, text.TrimEnd() + "\n");
             }
 
+            if (paths.IsZapret2) YouTubeWs.RestoreAfterExclusion(paths);
+
             return new Result
             {
                 Success = true,
                 Message = restored is null
                     ? "Исключения YouTube удалены. Резервной копии list-google нет, файл не менялся."
-                    : "Обход YouTube возвращён: list-google восстановлен, исключения удалены. Перезапустите обход."
+                    : "Обход YouTube возвращён: list-google восстановлен, исключения удалены, YouTube WS включён. Перезапустите обход."
             };
         }
         catch (Exception ex)

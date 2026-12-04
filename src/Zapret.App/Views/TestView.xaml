@@ -82,6 +82,8 @@
                         <ProgressBar x:Name="Progress" Height="6" />
                         <TextBlock x:Name="StageText" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
                                    Text="Готово к проверке." />
+                        <TextBlock x:Name="TestNoteText" Style="{StaticResource Muted}" FontSize="10.5"
+                                   Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="10.5" Margin="0,3,0,0"
                                    Text="Оценка выше - лучше: 100 за проверку, минус 100 за отказ, штраф за блок 16-20 КБ, +80 за UDP, +100 за видео, до +40 за отклик. «Качество» - процент от максимума. Сверху идут стратегии без ошибок и блокировок." />
                     </StackPanel>
@@ -97,7 +99,7 @@
                             </DataGridTextColumn>
                             <DataGridTextColumn Binding="{Binding Errors}" Width="55">
                                 <DataGridTextColumn.Header>
-                                    <TextBlock Text="Ош." ToolTip="Количество проваленных проверок" />
+                                    <TextBlock Text="Ош." ToolTip="Проваленные проверки после исключения сервисов, недоступных у всех стратегий" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="Вердикт" Binding="{Binding Verdict}" Width="150">
@@ -119,7 +121,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <Expander Grid.Row="3" Header="Журнал проверки" Foreground="{StaticResource MutedBrush}"
+                    <Expander Grid.Row="3" Header="Журнал проверки" Foreground="{DynamicResource MutedBrush}"
                               Margin="0,10,0,0" IsExpanded="False">
                         <TextBox x:Name="LogBox" Style="{StaticResource Input}" Height="120" Margin="0,6,0,0"
                                  IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"

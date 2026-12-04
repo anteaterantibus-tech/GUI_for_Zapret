@@ -62,7 +62,7 @@ Zapret Control $Version (только оболочка)
 Это установщик только графической оболочки. Стратегии и сборка zapret в него не входят.
 
 Zapret Control не является средством обхода. Это оболочка для проекта
-zapret-discord-youtube (движок zapret от bol-van): своего механизма обхода,
+zapret-discord-youtube (движок zapret или zapret2 от bol-van): своего механизма обхода,
 VPN или прокси в приложении нет.
 
 Установка

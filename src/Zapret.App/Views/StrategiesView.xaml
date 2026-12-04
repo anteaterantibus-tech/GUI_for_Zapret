@@ -46,7 +46,7 @@
                                       Tag="{Binding}" Checked="TransferCheck_Changed" Unchecked="TransferCheck_Changed" />
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
-                                <TextBlock Text="{Binding Summary}" FontSize="11.5" Foreground="{StaticResource MutedBrush}"
+                                <TextBlock Text="{Binding Summary}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
                                            Margin="0,3,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>

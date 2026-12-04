@@ -135,6 +135,12 @@ public static class WindowsProcess
         }
     }
 
+    /// <summary>Process names of both engines: 1.x winws.exe and 2.x winws2.exe.</summary>
+    public static readonly string[] EngineProcessNames = { "winws", "winws2" };
+
+    /// <summary>Kills every engine instance, including ones started by the .bat files.</summary>
+    public static int KillAllEngines() => KillAll("winws") + KillAll("winws2");
+
     /// <summary>Kills every winws.exe instance, including ones started by the .bat files.</summary>
     public static int KillAll(string processName)
     {
@@ -163,25 +169,29 @@ public static class WindowsProcess
     public static int KillAllFrom(string exePath)
     {
         var killed = 0;
-        foreach (var p in GetProcesses("winws"))
+        var target = Path.GetFullPath(exePath);
+        foreach (var processName in EngineProcessNames)
         {
-            try
+            foreach (var p in GetProcesses(processName))
             {
-                var path = p.MainModule?.FileName;
-                if (path is null || !string.Equals(Path.GetFullPath(path), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase))
-                    continue;
+                try
+                {
+                    var path = p.MainModule?.FileName;
+                    if (path is null || !string.Equals(Path.GetFullPath(path), target, StringComparison.OrdinalIgnoreCase))
+                        continue;
 
-                p.Kill(true);
-                p.WaitForExit(1200);
-                killed++;
-            }
-            catch
-            {
-                // access denied / already gone
-            }
-            finally
-            {
-                p.Dispose();
+                    p.Kill(true);
+                    p.WaitForExit(1200);
+                    killed++;
+                }
+                catch
+                {
+                    // access denied / already gone
+                }
+                finally
+                {
+                    p.Dispose();
+                }
             }
         }
         return killed;

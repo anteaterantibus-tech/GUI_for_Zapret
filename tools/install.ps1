@@ -105,11 +105,15 @@ if (-not $NoZapret) {
     $zapretSource = @(
         (Join-Path $PSScriptRoot "zapret"),
         (Join-Path $PSScriptRoot "..\src\zapret")
-    ) | Where-Object { Test-Path -LiteralPath (Join-Path $_ "bin\winws.exe") } | Select-Object -First 1
+    ) | Where-Object {
+        (Test-Path -LiteralPath (Join-Path $_ "bin\winws2.exe")) -or
+        (Test-Path -LiteralPath (Join-Path $_ "bin\winws.exe"))
+    } | Select-Object -First 1
 
     if ($zapretSource) {
         $zapretTarget = Join-Path $InstallDir "zapret"
-        if (Test-Path -LiteralPath (Join-Path $zapretTarget "bin\winws.exe")) {
+        if ((Test-Path -LiteralPath (Join-Path $zapretTarget "bin\winws2.exe")) -or
+            (Test-Path -LiteralPath (Join-Path $zapretTarget "bin\winws.exe"))) {
             Write-Host "[OK] Existing zapret build kept: $zapretTarget"
         }
         else {

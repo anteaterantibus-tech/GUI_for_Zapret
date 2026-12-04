@@ -97,11 +97,12 @@ public static class StrategyTransfer
         return result;
     }
 
-    /// <summary>A strategy .bat always starts winws; anything else is not a strategy.</summary>
+    /// <summary>A strategy .bat always starts winws.exe (1.x) or winws2.exe (2.x).</summary>
     public static bool LooksLikeStrategy(byte[] bytes)
     {
         var length = Math.Min(bytes.Length, 256 * 1024);
         var text = Encoding.ASCII.GetString(bytes, 0, length);
-        return text.Contains("winws.exe", StringComparison.OrdinalIgnoreCase);
+        return text.Contains("winws.exe", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("winws2.exe", StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -33,7 +32,7 @@ public partial class MainWindow : Window
         AppState.StatusChanged += OnStatusChanged;
         Loaded += OnLoaded;
         Closing += OnClosing;
-        SourceInitialized += (_, _) => ApplyDarkTitleBar();
+        SourceInitialized += (_, _) => WindowChrome.UseThemeTitleBar(this, ThemeManager.Current == AppTheme.Dark);
         StartShowWindowListener();
     }
 
@@ -74,9 +73,12 @@ public partial class MainWindow : Window
         {
             var choice = MessageBox.Show(
                 "Папка со сборкой zapret не найдена.\n\n" +
-                "Скачать свежую сборку zapret-discord-youtube из GitHub автоматически?\n" +
-                "Она будет сохранена в %LOCALAPPDATA%\\ZapretControl\\zapret.\n\n" +
-                "Да - скачать, Нет - указать папку вручную.",
+                "Если у вас уже есть папка Zapret 1.x, нажмите «Нет» и укажите её: " +
+                "приложение обновит её до 2.0 на месте и сохранит списки.\n\n" +
+                "«Да» скачает чистую сборку 2.0 в %LOCALAPPDATA%\\ZapretControl\\zapret. " +
+                "Списки из другой папки туда автоматически не переносятся, их можно загрузить " +
+                "в разделе «Списки и фильтры».\n\n" +
+                "Да - скачать чистую сборку, Нет - указать папку вручную.",
                 "Zapret Control", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
             if (choice == MessageBoxResult.Yes) await DownloadFreshBuildAsync();
@@ -136,10 +138,21 @@ public partial class MainWindow : Window
             if (UpdateService.CompareVersions(release.Tag, installed) <= 0) return;
             if (string.Equals(AppState.Settings.SkippedVersion, release.Tag, StringComparison.OrdinalIgnoreCase)) return;
 
+            var majorChange = UpdateService.IsMajorChange(installed, release.Tag);
             var canAutoInstall = AppState.Settings.AutoInstallUpdates &&
                                  AppState.Paths is not null &&
                                  !AppState.Busy &&
                                  AppState.ServiceStateValue != ServiceState.Pending;
+
+            // A major jump (1.x -> 2.x) replaces the engine, so it is never
+            // installed silently in the background. The user installs it from
+            // the Updates page after reading what happens to the lists.
+            if (majorChange)
+            {
+                NavUpdate.Content = "Обновления  •";
+                ShowStatus($"Доступна версия zapret {release.Tag}: смена движка. Откройте «Обновления», списки сохранятся.");
+                return;
+            }
 
             if (canAutoInstall)
             {
@@ -234,7 +247,7 @@ public partial class MainWindow : Window
         var foreignService = AppState.ServiceStateValue == ServiceState.Running && !AppState.ServiceBelongsToRoot;
         var active = manualRunning || serviceRunning || foreignService;
 
-        StatusDot.Fill = (Brush)FindResource(active ? "AccentBrush" : "DangerBrush");
+        StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, active ? "AccentBrush" : "DangerBrush");
         StatusText.Text = active ? "Работает" : "Остановлено";
 
         var activeName = serviceRunning
@@ -271,10 +284,27 @@ public partial class MainWindow : Window
                 : "Запустить";
         ToggleRunButton.IsEnabled = !serviceRunning && !foreignService;
         ToggleRunButton.ToolTip = serviceRunning
-            ? "Обход запущен службой. Чтобы запускать вручную, нажмите «Убрать службу» в карточке стратегии."
+            ? "Обход запущен службой. Чтобы запускать вручную, нажмите «Убрать службу»."
             : foreignService
                 ? "Служба zapret запущена из другой папки. Остановите её в той установке."
                 : null;
+
+        var serviceInstalledForRoot =
+            AppState.ServiceBelongsToRoot &&
+            AppState.ServiceStateValue is ServiceState.Running or ServiceState.Stopped;
+        var canInstallService =
+            !serviceInstalledForRoot &&
+            !foreignService &&
+            AppState.ServiceStateValue != ServiceState.Pending &&
+            AppState.Selected is not null;
+
+        SidebarRemoveServiceButton.Visibility = serviceInstalledForRoot
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        SidebarInstallServiceButton.Visibility = canInstallService
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        SidebarInstallServiceButton.IsEnabled = canInstallService;
 
         FooterService.Text = serviceRunning || foreignService ? "Автозапуск включён" : "";
 
@@ -343,6 +373,75 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void SidebarInstallService_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppState.Service is null || AppState.Paths is null || AppState.Selected is null)
+        {
+            ShowError("Сначала выберите стратегию и укажите папку сборки.");
+            return;
+        }
+
+        try
+        {
+            SidebarInstallServiceButton.IsEnabled = false;
+            ShowStatus("Установка службы: " + AppState.Selected.Name + "...");
+            await AppState.StopAsync();
+            AppState.GameFilter.Save(AppState.Paths);
+            var ok = await AppState.Service.InstallAsync(AppState.Selected, AppState.GameFilter);
+            if (ok)
+            {
+                ShowStatus("Служба установлена: " + AppState.Selected.Name + ".");
+            }
+            else
+            {
+                ShowError("Не удалось установить службу. Проверьте права администратора и журнал.");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не удалось установить службу из боковой панели", ex);
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            await AppState.RefreshServiceStateAsync();
+            SidebarInstallServiceButton.IsEnabled = true;
+            RefreshStatus();
+        }
+    }
+
+    private async void SidebarRemoveService_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppState.Service is null) return;
+
+        var confirm = MessageBox.Show(
+            "Убрать службу zapret?\n\n" +
+            "Автозапуск отключится, текущий обход остановится. После этого стратегию можно запускать вручную.",
+            "Убрать службу",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        try
+        {
+            SidebarRemoveServiceButton.IsEnabled = false;
+            ShowStatus("Удаление службы zapret...");
+            await AppState.Service.UninstallAsync();
+            ShowInfo("Служба zapret удалена. Автозапуск отключён.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не удалось удалить службу из боковой панели", ex);
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            await AppState.RefreshServiceStateAsync();
+            SidebarRemoveServiceButton.IsEnabled = true;
+            RefreshStatus();
+        }
+    }
+
     private bool EnsureReady()
     {
         if (!AppState.Ready)
@@ -386,7 +485,7 @@ public partial class MainWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = "Папка со сборкой zapret (где лежит bin\\winws.exe)",
+            Title = "Папка со сборкой zapret (bin\\winws2.exe для 2.0 или bin\\winws.exe для 1.x)",
             Multiselect = false
         };
 
@@ -576,20 +675,4 @@ public partial class MainWindow : Window
         }
     }
 
-    [DllImport("dwmapi.dll", PreserveSig = true)]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-    private void ApplyDarkTitleBar()
-    {
-        try
-        {
-            var handle = new WindowInteropHelper(this).Handle;
-            var value = 1;
-            DwmSetWindowAttribute(handle, 20, ref value, sizeof(int));
-        }
-        catch
-        {
-            // older Windows builds keep the light title bar
-        }
-    }
 }

@@ -15,6 +15,7 @@ $root = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ReleaseDir)) {
     $ReleaseDir = Join-Path $root "release"
 }
+$ReleaseDir = (Resolve-Path -LiteralPath $ReleaseDir).Path
 
 $exe = Get-ChildItem -LiteralPath $ReleaseDir -Filter "ZapretControl-*-Portable.exe" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending |
@@ -36,11 +37,20 @@ if ($null -eq $exe) {
 $desktop = [Environment]::GetFolderPath("Desktop")
 $link = Join-Path $desktop "$Name.lnk"
 
+# A separate version-specific .ico makes the desktop icon change immediately:
+# Windows may keep the old icon cached for an exe path that did not change.
+$majorMatch = [regex]::Match($exe.Name, '^ZapretControl-(?<major>\d+)\.')
+$iconFile = if ($majorMatch.Success) {
+    Join-Path $ReleaseDir ("ZapretControl-" + $majorMatch.Groups["major"].Value + ".ico")
+} else {
+    $null
+}
+
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($link)
 $shortcut.TargetPath = $exe.FullName
 $shortcut.WorkingDirectory = $ReleaseDir
-$shortcut.IconLocation = "$($exe.FullName),0"
+$shortcut.IconLocation = if ($iconFile -and (Test-Path -LiteralPath $iconFile)) { "$iconFile,0" } else { "$($exe.FullName),0" }
 $shortcut.Description = "Zapret Control"
 $shortcut.Save()
 

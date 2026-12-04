@@ -9,6 +9,7 @@ public static class AppState
     public static ZapretPaths? Paths { get; private set; }
     public static List<Strategy> Strategies { get; private set; } = new();
     public static GameFilter GameFilter { get; set; } = new();
+    public static YouTubeWs? YouTubeWs { get; private set; }
     public static WinwsRunner? Runner { get; private set; }
     public static ServiceManager? Service { get; private set; }
     public static UserLists? Lists { get; private set; }
@@ -60,7 +61,7 @@ public static class AppState
         var paths = new ZapretPaths(root);
         if (!paths.IsValid)
         {
-            message = "В выбранной папке нет bin\\winws.exe. Укажите папку, куда распакована сборка zapret.";
+            message = "В выбранной папке нет bin\\winws2.exe (Zapret 2) или bin\\winws.exe (Zapret 1.x). Укажите папку, куда распакована сборка zapret.";
             return false;
         }
 
@@ -72,12 +73,19 @@ public static class AppState
         Lists = new UserLists(paths);
         try { Lists.EnsureDefaults(); } catch { /* read-only folder */ }
         GameFilter = GameFilter.Load(paths);
+        ReloadYouTubeWs();
 
         Settings.ZapretRoot = paths.Root;
         Settings.Save();
         ReloadStrategies();
         message = "Папка сборки: " + paths.Root;
         return true;
+    }
+
+    /// <summary>Re-reads utils\youtube_ws.enabled and the mode table from service.bat.</summary>
+    public static void ReloadYouTubeWs()
+    {
+        if (Paths is not null) YouTubeWs = Zapret.Core.YouTubeWs.Load(Paths);
     }
 
     public static void ReloadStrategies()
@@ -122,7 +130,10 @@ public static class AppState
 
             ServiceStrategyName = file is null
                 ? null
-                : Strategies.FirstOrDefault(s => s.FileName.Equals(file, StringComparison.OrdinalIgnoreCase))?.Name ?? file;
+                : Strategies.FirstOrDefault(s =>
+                        s.FileName.Equals(file, StringComparison.OrdinalIgnoreCase) ||
+                        Path.GetFileNameWithoutExtension(s.FileName).Equals(file, StringComparison.OrdinalIgnoreCase))?.Name
+                  ?? file;
         }
         catch
         {
@@ -183,9 +194,34 @@ public static class AppState
         var service = new ServiceManager(Paths);
         if (await service.IsInstalledForAsync(Paths).ConfigureAwait(false))
         {
-            var ok = await service.RestartAsync().ConfigureAwait(false);
+            // GameFilter and the 2.x YouTube WS profile are baked into the service
+            // command line at install time, so a plain restart would keep the old
+            // settings. Reinstall the same strategy with the current settings.
+            var installedFile = await service.GetInstalledStrategyAsync().ConfigureAwait(false);
+            var strategy = Strategies.FirstOrDefault(s =>
+                                s.FileName.Equals(installedFile, StringComparison.OrdinalIgnoreCase) ||
+                                Path.GetFileNameWithoutExtension(s.FileName).Equals(installedFile, StringComparison.OrdinalIgnoreCase))
+                           ?? Selected;
+
+            if (strategy is not null)
+            {
+                try
+                {
+                    var ok = await service.InstallAsync(strategy, GameFilter).ConfigureAwait(false);
+                    await RefreshServiceStateAsync().ConfigureAwait(false);
+                    return ok
+                        ? "Служба переустановлена с новыми настройками."
+                        : "Не удалось обновить службу.";
+                }
+                catch (Exception ex)
+                {
+                    return "Не удалось обновить службу: " + ex.Message;
+                }
+            }
+
+            var restarted = await service.RestartAsync().ConfigureAwait(false);
             await RefreshServiceStateAsync().ConfigureAwait(false);
-            return ok ? "Служба перезапущена." : "Не удалось перезапустить службу.";
+            return restarted ? "Служба перезапущена." : "Не удалось перезапустить службу.";
         }
 
         if (Runner?.IsRunning == true)

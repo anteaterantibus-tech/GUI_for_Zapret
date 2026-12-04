@@ -19,7 +19,7 @@ public partial class GuideView : UserControl, IRefreshableView
         PathsText.Text =
             $"Сборка: {root}\r\n" +
             $"Настройки: {AppPaths.DataDir}\r\n" +
-            $"Журналы winws: {AppPaths.LogsDir}\r\n" +
+            $"Журналы движка: {AppPaths.LogsDir}\r\n" +
             $"Журнал приложения: {AppLog.FilePath}\r\n" +
             $"Резервные копии: рядом с папкой сборки, в zapret-backups";
     }

@@ -26,6 +26,8 @@ Check("version 1.10.4 > 1.9.9d", UpdateService.CompareVersions("1.10.4", "1.9.9d
 Check("version 1.9.9d > 1.9.9", UpdateService.CompareVersions("1.9.9d", "1.9.9") > 0);
 Check("version 1.10.4 == v1.10.4", UpdateService.CompareVersions("1.10.4", "v1.10.4") == 0);
 Check("version 1.10.4 < 1.10.5", UpdateService.CompareVersions("1.10.4", "1.10.5") < 0);
+Check("version 2.0.0 > 2.0.0-rc3", UpdateService.CompareVersions("2.0.0", "2.0.0-rc3") > 0);
+Check("version 2.0.0-rc3 > 2.0.0-rc2", UpdateService.CompareVersions("2.0.0-rc3", "2.0.0-rc2") > 0);
 
 // ---- tokenizer ----
 var tokens = BatStrategyParser.Tokenize("--wf-tcp=80,443 --hostlist=\"C:\\a b\\list.txt\" --new --dpi-desync=fake");
@@ -87,8 +89,8 @@ catch (Exception ex)
 }
 
 var strategies = BatStrategyParser.ParseAll(paths);
-Console.WriteLine($"\nStrategies parsed: {strategies.Count}");
-Check("22+ strategy files", strategies.Count >= 22, strategies.Count.ToString());
+Console.WriteLine($"\nStrategies parsed: {strategies.Count} ({paths.EngineDisplay})");
+Check("strategy files", strategies.Count >= (paths.IsZapret2 ? 24 : 22), strategies.Count.ToString());
 
 Console.WriteLine($"{"name",-22} {"files",5} {"blk",3} {"methods",-46} {"repeats",7}");
 foreach (var s in strategies.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
@@ -100,6 +102,8 @@ foreach (var s in strategies.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCa
 }
 
 // Round-trip fidelity: parsed options must rebuild into the same option sequence.
+// In 2.x the YouTube WS placeholder expands into a whole extra profile, so the
+// exact sequence is checked only for 1.x and the option set for both.
 foreach (var s in strategies)
 {
     var original = BatStrategyParser.Tokenize(BatStrategyParser.BuildCommandText(s.FilePath))
@@ -110,9 +114,20 @@ foreach (var s in strategies)
         .Select(t => t.Split('=')[0])
         .ToList();
 
-    if (!original.SequenceEqual(rebuilt))
-        failures.Add("round-trip mismatch: " + s.Name +
-                     $" (original {original.Count}, rebuilt {rebuilt.Count})");
+    if (!paths.IsZapret2)
+    {
+        if (!original.SequenceEqual(rebuilt))
+            failures.Add("round-trip mismatch: " + s.Name +
+                         $" (original {original.Count}, rebuilt {rebuilt.Count})");
+    }
+    else
+    {
+        foreach (var name in original.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!rebuilt.Contains(name, StringComparer.OrdinalIgnoreCase))
+                failures.Add("round-trip lost option: " + s.Name + " " + name);
+        }
+    }
 }
 
 // every strategy must produce a command with --wf-tcp/--wf-udp and at least one --new
@@ -120,7 +135,9 @@ foreach (var s in strategies)
 {
     var gf = new GameFilter { Mode = GameFilterMode.All, TcpPorts = "1024-65535", UdpPorts = "1024-65535" };
     var cmd = WinwsCommandBuilder.BuildCommandLine(s, gf, paths);
-    if (!cmd.Contains("--wf-tcp=") || !cmd.Contains("--wf-udp=")) failures.Add("missing wf: " + s.Name);
+    var hasWfTcp = cmd.Contains("--wf-tcp=") || cmd.Contains("--wf-tcp-out=");
+    var hasWfUdp = cmd.Contains("--wf-udp=") || cmd.Contains("--wf-udp-out=");
+    if (!hasWfTcp || !hasWfUdp) failures.Add("missing wf: " + s.Name);
     if (!cmd.Contains("--new")) failures.Add("missing --new: " + s.Name);
     if (cmd.Contains('%')) failures.Add("unexpanded placeholder: " + s.Name + " -> " + cmd[..Math.Min(120, cmd.Length)]);
 }
@@ -129,15 +146,53 @@ foreach (var s in strategies)
 var alt11 = strategies.FirstOrDefault(s => s.Name == "ALT11");
 if (alt11 is not null)
 {
+    var wfTcpOption = paths.IsZapret2 ? "--wf-tcp-out=" : "--wf-tcp=";
+    var wfUdpOption = paths.IsZapret2 ? "--wf-udp-out=" : "--wf-udp=";
     var disabled = WinwsCommandBuilder.BuildCommandLine(alt11, new GameFilter(), paths);
-    Check("ALT11 disabled game filter uses port 12", disabled.Contains("--wf-tcp=80,443,2053,2083,2087,2096,8443,12"), "");
+    Check("ALT11 disabled game filter uses port 12",
+        disabled.Contains(wfTcpOption + "80,443,2053,2083,2087,2096,8443,12") &&
+        disabled.Contains(wfUdpOption + "443,19294-19344,50000-50100,12"), "");
     var enabled = WinwsCommandBuilder.BuildCommandLine(alt11, new GameFilter { Mode = GameFilterMode.Tcp, TcpPorts = "1024-65535" }, paths);
     Check("ALT11 enabled game filter resolved", enabled.Contains("8443,1024-65535"));
-    Check("ALT11 bin path resolved", enabled.Contains(Path.Combine(paths.BinDir, "tls_clienthello_www_sferum_ru.bin")));
+    if (paths.IsZapret2)
+    {
+        Check("ALT11 lua path resolved", enabled.Contains(Path.Combine(paths.LuaDir, "blobs.lua")));
+        Check("ALT11 youtube ws profile resolved", enabled.Contains("--name=GooglevideoWS"));
+    }
+    else
+    {
+        Check("ALT11 bin path resolved", enabled.Contains(Path.Combine(paths.BinDir, "tls_clienthello_www_sferum_ru.bin")));
+    }
 
     Console.WriteLine("\nALT11 profiles:");
     foreach (var p in alt11.Profiles)
         Console.WriteLine($"  ports={p.Ports,-34} desync={p.Desync,-28} repeats={p.Repeats,-3} fooling={p.Fooling,-6} fakes={p.Fakes}");
+}
+
+// ---- YouTube WS modes of 2.x ----
+if (paths.IsZapret2)
+{
+    var wsFile = paths.YoutubeWsFile;
+    var original = File.Exists(wsFile) ? File.ReadAllText(wsFile) : null;
+    try
+    {
+        Directory.CreateDirectory(paths.UtilsDir);
+        foreach (var mode in new[] { "disabled", "ws-fake", "ws-disorder", "ws-disorder2" })
+        {
+            File.WriteAllText(wsFile, "mode=" + mode + "\r\n");
+            var ws = YouTubeWs.Load(paths);
+            var ok = mode == "disabled"
+                ? ws.Options.Length == 0 && ws.Profile.Length == 0
+                : ws.Options.Contains("--lua-init=@") && ws.Profile.Contains("--name=GooglevideoWS");
+            if (mode == "ws-fake") ok &= ws.Options.Contains("--blob=gz:0x00000000");
+            Check("youtube ws mode " + mode, ok, ws.Profile);
+        }
+    }
+    finally
+    {
+        if (original is null) File.Delete(wsFile);
+        else File.WriteAllText(wsFile, original);
+    }
 }
 
 // ---- ipset and lists state (read only) ----
@@ -200,30 +255,48 @@ if (args.Contains("--update-test"))
     var log = new Progress<string>(line => Console.WriteLine("  " + line));
     var result = await updater.InstallAsync(zip, testPaths, new UpdateOptions(), log);
 
+    var updatedPaths = new ZapretPaths(testRoot);
     Check("update success", result.Success, result.Message);
     Check("update version", result.NewVersion == release.Tag, $"{result.OldVersion} -> {result.NewVersion}");
     Check("backup created", result.BackupPath is not null && Directory.Exists(result.BackupPath), result.BackupPath ?? "");
-    Check("winws present", File.Exists(testPaths.WinwsExe));
-    Check("user list preserved", File.ReadAllText(testPaths.ListGeneralUser).Contains("my-domain.example"));
-    Check("exclude list preserved", File.ReadAllText(testPaths.ListExcludeUser).Contains("keep-me.example"));
-    Check("ipset preserved", File.ReadAllText(testPaths.IpSetAll).Contains("10.20.30.0/24"));
-    Check("game filter preserved", File.ReadAllText(testPaths.GameFilterFile).Contains("tcp=1024-2000"));
-    Check("active fake preserved", File.ReadAllBytes(Path.Combine(testPaths.BinDir, "ACTIVE_DISCORD_UDP.bin")).SequenceEqual(fakeBytes));
+    Check("engine present", File.Exists(updatedPaths.WinwsExe), updatedPaths.EngineDisplay);
+    Check("user list preserved", File.ReadAllText(updatedPaths.ListGeneralUser).Contains("my-domain.example"));
+    Check("exclude list preserved", File.ReadAllText(updatedPaths.ListExcludeUser).Contains("keep-me.example"));
+    Check("ipset preserved", File.ReadAllText(updatedPaths.IpSetAll).Contains("10.20.30.0/24"));
+    Check("game filter preserved", File.ReadAllText(updatedPaths.GameFilterFile).Contains("tcp=1024-2000"));
+    Check("active fake preserved", File.ReadAllBytes(Path.Combine(updatedPaths.BinDir, "ACTIVE_DISCORD_UDP.bin")).SequenceEqual(fakeBytes));
 
-    var mergedGeneral = File.ReadAllLines(testPaths.ListGeneral).Where(l => l.Trim().Length > 0).ToList();
+    var mergedGeneral = File.ReadAllLines(updatedPaths.ListGeneral).Where(l => l.Trim().Length > 0).ToList();
     Check("manual list edit survives update", mergedGeneral.Contains(manualDomain));
-    Check("removed upstream line comes back", mergedGeneral.Contains(droppedLine), droppedLine);
+    if (paths.IsZapret2 == updatedPaths.IsZapret2)
+    {
+        Check("removed upstream line comes back", mergedGeneral.Contains(droppedLine), droppedLine);
+    }
     Check("merged list has no duplicates",
         mergedGeneral.Count == mergedGeneral.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
         mergedGeneral.Count.ToString());
     Check("disabled update check stays disabled", !File.Exists(updateFlag));
 
-    var strategiesAfter = BatStrategyParser.ParseAll(testPaths);
-    Check("strategies after update", strategiesAfter.Count >= 20, strategiesAfter.Count.ToString());
+    var strategiesAfter = BatStrategyParser.ParseAll(updatedPaths);
+    Check("strategies after update", strategiesAfter.Count >= (updatedPaths.IsZapret2 ? 24 : 20), strategiesAfter.Count.ToString());
     Check("strategy parse after update", strategiesAfter.All(s => s.Profiles.Count >= 5));
 
     var serviceAfter = await WindowsProcess.GetServiceStateAsync("zapret");
     Check("foreign service untouched", serviceBefore == serviceAfter, $"{serviceBefore} -> {serviceAfter}");
+
+    // Fresh install into an empty folder must copy the ACTIVE_* fakes too.
+    var freshRoot = Path.Combine(Path.GetTempPath(), "zapret-fresh-test", "zapret");
+    if (Directory.Exists(Path.GetDirectoryName(freshRoot)!)) Directory.Delete(Path.GetDirectoryName(freshRoot)!, true);
+    var freshPaths = new ZapretPaths(freshRoot);
+    var fresh = await updater.InstallAsync(zip, freshPaths, new UpdateOptions(), log);
+    var freshAfter = new ZapretPaths(freshRoot);
+    Check("fresh install success", fresh.Success, fresh.Message);
+    Check("fresh install engine", File.Exists(freshAfter.WinwsExe), freshAfter.EngineDisplay);
+    Check("fresh install active fakes",
+        File.Exists(Path.Combine(freshAfter.BinDir, "ACTIVE_DISCORD_UDP.bin")) &&
+        File.Exists(Path.Combine(freshAfter.BinDir, "ACTIVE_GAME_UDP.bin")));
+    Check("fresh install update check enabled",
+        File.Exists(Path.Combine(freshAfter.UtilsDir, "check_updates.enabled")));
 }
 
 // ---- optional diagnostics timing check ----
@@ -300,13 +373,12 @@ if (args.Contains("--diag"))
 
 // ---- caret escaping, dead targets, YouTube exclusion ----
 {
-    var fakeTls = strategies.FirstOrDefault(s => s.Name == "FAKE TLS AUTO");
-    var bang = fakeTls?.Profiles
-        .SelectMany(p => p.Args)
-        .FirstOrDefault(a => a.Name == "--dpi-desync-fake-tls" && a.Value == "!");
-    Check("caret-escaped ! is parsed as !", bang is not null,
-        fakeTls is null ? "strategy not found" : string.Join(" | ", fakeTls.Profiles.SelectMany(p => p.Args)
-            .Where(a => a.Name == "--dpi-desync-fake-tls").Select(a => a.Value)));
+    var caretTokens = BatStrategyParser.Tokenize("--dpi-desync-fake-tls=^! --lua-desync=fake:blob=^!");
+    Check("caret-escaped ! is parsed as !",
+        caretTokens.Count == 2 &&
+        caretTokens[0] == "--dpi-desync-fake-tls=!" &&
+        caretTokens[1] == "--lua-desync=fake:blob=!",
+        string.Join(" | ", caretTokens));
 
     var testStrategy = new Strategy { FilePath = "x.bat", FileName = "x.bat", Name = "X" };
     var testResult = new StrategyTestResult { Strategy = testStrategy };
@@ -338,6 +410,8 @@ if (args.Contains("--diag"))
     var temp = Path.Combine(Path.GetTempPath(), "zc-youtube-test");
     if (Directory.Exists(temp)) Directory.Delete(temp, true);
     Directory.CreateDirectory(Path.Combine(temp, "lists"));
+    Directory.CreateDirectory(Path.Combine(temp, "bin"));
+    File.WriteAllBytes(Path.Combine(temp, "bin", "winws2.exe"), Array.Empty<byte>());
     var ytPaths = new ZapretPaths(temp);
     File.Copy(paths.ListGoogle, ytPaths.ListGoogle);
     File.WriteAllText(ytPaths.ListExcludeUser, "domain.example.abc\r\n");
@@ -345,6 +419,7 @@ if (args.Contains("--diag"))
     var apply = YouTubeExclusion.Apply(ytPaths);
     Check("youtube exclusion applied", apply.Success, apply.Message);
     Check("youtube marker present", YouTubeExclusion.IsApplied(ytPaths));
+    Check("youtube ws disabled by exclusion", YouTubeWs.Load(ytPaths).Mode == "disabled");
 
     var google = File.ReadAllText(ytPaths.ListGoogle);
     Check("youtube removed from list-google",
@@ -360,6 +435,7 @@ if (args.Contains("--diag"))
     Check("youtube revert applied", revert.Success, revert.Message);
     Check("list-google restored", File.ReadAllText(ytPaths.ListGoogle).Contains("youtube.com"));
     Check("youtube marker removed", !YouTubeExclusion.IsApplied(ytPaths));
+    Check("youtube ws restored", YouTubeWs.Load(ytPaths).Mode == YouTubeWs.DefaultMode);
 }
 
 if (args.Contains("--net-tests"))

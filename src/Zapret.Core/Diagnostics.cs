@@ -118,16 +118,24 @@ public sealed class Diagnostics
         Status = WindowsProcess.IsElevated ? DiagStatus.Ok : DiagStatus.Error,
         Detail = WindowsProcess.IsElevated
             ? "Приложение запущено с повышенными правами."
-            : "Без прав администратора нельзя запустить winws и управлять службами."
+            : "Без прав администратора нельзя запустить обход и управлять службами."
     };
 
     private IEnumerable<DiagCheck> CheckDistribution()
     {
         var missing = new List<string>();
-        if (!File.Exists(_paths.WinwsExe)) missing.Add("bin\\winws.exe");
+        if (!File.Exists(_paths.WinwsExe)) missing.Add("bin\\" + Path.GetFileName(_paths.WinwsExe));
         if (!File.Exists(_paths.WinDivertDll)) missing.Add("bin\\WinDivert.dll");
         if (!File.Exists(_paths.WinDivertSys)) missing.Add("bin\\WinDivert64.sys");
         if (!File.Exists(Path.Combine(_paths.BinDir, "cygwin1.dll"))) missing.Add("bin\\cygwin1.dll");
+
+        if (_paths.IsZapret2)
+        {
+            foreach (var lua in new[] { "blobs.lua", "zapret-lib.lua", "zapret-antidpi.lua" })
+            {
+                if (!File.Exists(Path.Combine(_paths.LuaDir, lua))) missing.Add("lua\\" + lua);
+            }
+        }
 
         yield return new DiagCheck
         {
@@ -135,7 +143,7 @@ public sealed class Diagnostics
             Title = "Файлы обхода",
             Status = missing.Count == 0 ? DiagStatus.Ok : DiagStatus.Error,
             Detail = missing.Count == 0
-                ? $"Все компоненты на месте ({_paths.Root})."
+                ? $"Все компоненты на месте ({_paths.EngineDisplay}, {_paths.Root})."
                 : "Отсутствуют: " + string.Join(", ", missing) + ". Переустановите сборку через вкладку «Обновления»."
         };
 
@@ -269,14 +277,14 @@ public sealed class Diagnostics
             Status = state == "RUNNING" ? DiagStatus.Ok : DiagStatus.Error,
             Detail = state == "RUNNING"
                 ? "Служба BFE работает, фильтрация пакетов доступна."
-                : $"Служба BFE в состоянии {state ?? "не найдена"}. Без неё winws не сможет перехватывать трафик."
+                : $"Служба BFE в состоянии {state ?? "не найдена"}. Без неё обход не сможет перехватывать трафик."
         };
     }
 
     private async Task<DiagCheck> CheckWinDivertAsync(CancellationToken ct)
     {
         var state = await WindowsProcess.GetServiceStateAsync("WinDivert", ct).ConfigureAwait(false);
-        var winwsRunning = WindowsProcess.IsProcessRunning("winws");
+        var winwsRunning = WindowsProcess.EngineProcessNames.Any(WindowsProcess.IsProcessRunning);
 
         if (state is null)
         {
@@ -296,7 +304,7 @@ public sealed class Diagnostics
                 Group = "Сеть",
                 Title = "Драйвер WinDivert",
                 Status = state is "RUNNING" or "STOPPED" ? DiagStatus.Ok : DiagStatus.Warning,
-                Detail = $"WinDivert зарегистрирован ({state}), winws работает."
+                Detail = $"WinDivert зарегистрирован ({state}), обход работает."
             };
         }
 
@@ -305,7 +313,7 @@ public sealed class Diagnostics
             Group = "Сеть",
             Title = "Драйвер WinDivert",
             Status = state == "STOPPED" ? DiagStatus.Warning : DiagStatus.Info,
-            Detail = $"WinDivert зарегистрирован ({state}), но winws не запущен. Остаточная служба может мешать запуску.",
+            Detail = $"WinDivert зарегистрирован ({state}), но обход не запущен. Остаточная служба может мешать запуску.",
             FixLabel = "Удалить службу",
             Fix = async c =>
             {
@@ -343,7 +351,7 @@ public sealed class Diagnostics
                         log.Add($"{name}: {(del.Ok ? "удалена" : "ошибка")}");
                     }
                     await new ServiceManager(_paths).RemoveWinDivertServiceAsync(c).ConfigureAwait(false);
-                    WindowsProcess.KillAll("winws");
+                    WindowsProcess.KillAllEngines();
                     return string.Join("; ", log);
                 }
         });

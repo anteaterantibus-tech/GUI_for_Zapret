@@ -11,7 +11,7 @@ var outPath = args.Length > 1 ? args[1] : Path.Combine(root, "utils", "scan-resu
 var paths = new ZapretPaths(root);
 if (!paths.IsValid)
 {
-    Console.WriteLine("Не найден winws.exe в " + root);
+    Console.WriteLine("Не найден winws2.exe (2.0) или winws.exe (1.x) в " + root);
     return 2;
 }
 
@@ -49,11 +49,13 @@ string[] order =
     "ALT11",
     "ALT12",
     "ALT13",
+    "ALT14",
     "EXP",
     "FAKE TLS AUTO",
     "FAKE TLS AUTO ALT",
     "FAKE TLS AUTO ALT2",
     "FAKE TLS AUTO ALT3",
+    "FAKE TLS AUTO ALT4",
     "SIMPLE FAKE",
     "SIMPLE FAKE ALT",
     "SIMPLE FAKE ALT2"
@@ -80,7 +82,7 @@ var targets = new List<ProbeTarget>
     new("DNS Google", null, "8.8.8.8")
 };
 
-Log($"Корень: {paths.Root}");
+Log($"Корень: {paths.Root} ({paths.EngineDisplay})");
 Log($"Стратегий: {strategies.Count}, целей: {targets.Count}, GameFilter: {gameFilter.Status}");
 Log("");
 
@@ -149,7 +151,7 @@ catch (Exception ex)
 }
 finally
 {
-    WindowsProcess.KillAll("winws");
+    WindowsProcess.KillAllEngines();
     await Task.Delay(1000);
     await WindowsProcess.ScAsync("start", "zapret");
     for (var i = 0; i < 40; i++)

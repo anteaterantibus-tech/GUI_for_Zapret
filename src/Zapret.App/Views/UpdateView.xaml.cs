@@ -212,11 +212,22 @@ public partial class UpdateView : UserControl, IRefreshableView
             _ => "Списки lists будут объединены: ваши правки сохранятся, новые строки добавятся."
         };
 
+        var targetMajor = UpdateService.MajorVersion(_latest.Tag);
+        var majorNote = targetMajor >= 2
+            ? (UpdateService.IsMajorChange(installed ?? "", _latest.Tag)
+                ? "\n\nЭто переход на Zapret 2.0: winws.exe заменяется на winws2.exe и Lua. "
+                : "\n\nЭто сборка Zapret 2.x с движком winws2.exe и Lua. ") +
+              "Папка обновляется на месте, поэтому ваши списки lists (включая *-user.txt), " +
+              "IPSet, GameFilter и заменённые активные фейки сохранятся. " +
+              "Перед установкой создаётся резервная копия всей папки."
+            : "";
+
         var confirm = MessageBox.Show(Window.GetWindow(this)!,
             $"Обновить сборку zapret {installed ?? "?"} -> {_latest.Tag}?\n\n" +
             listModeText + "\n" +
             "Будут заменены bin, utils и стратегии. Заменённые фейки и GameFilter сохранятся.\n" +
-            "Текущая стратегия и служба автозапуска будут восстановлены после обновления.",
+            "Текущая стратегия и служба автозапуска будут восстановлены после обновления." +
+            majorNote,
             "Обновление zapret", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 

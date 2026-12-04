@@ -18,11 +18,11 @@
                         VerticalAlignment="Center" Click="OpenPdf_Click" />
             </Grid>
 
-            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Background="#1A1410" BorderBrush="#4A3A1A">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Background="{DynamicResource GuideWarnBackgroundBrush}" BorderBrush="{DynamicResource GuideWarnBorderBrush}">
                 <StackPanel>
                     <TextBlock Text="Это оболочка, а не средство обхода" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="Zapret Control только запускает winws.exe из вашей папки со сборкой Flowseal/zapret-discord-youtube (движок zapret от bol-van). Своего механизма обхода, VPN или прокси в приложении нет, трафик через сторонние серверы не идёт." />
+                               Text="Zapret Control только запускает движок из вашей папки со сборкой Flowseal/zapret-discord-youtube: winws2.exe в версии 2.0 или winws.exe в версии 1.x. Своего механизма обхода, VPN или прокси в приложении нет, трафик через сторонние серверы не идёт." />
                 </StackPanel>
             </Border>
 
@@ -33,15 +33,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource AccentBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="1" FontWeight="Bold" Foreground="#08120B" FontSize="15"
+                        <TextBlock Text="1" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
                         <TextBlock Text="Укажите папку zapret" Style="{StaticResource H2}" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"
-                                   Text="Приложению нужна распакованная сборка zapret: папка, в которой лежит bin\winws.exe. Обычно она находится автоматически, сменить можно в «Настройках». Если сборки нет, приложение предложит скачать свежую версию из GitHub." />
+                                   Text="Приложению нужна распакованная сборка zapret: папка, в которой лежит bin\winws2.exe (2.0) или bin\winws.exe (1.x). Обычно она находится автоматически, сменить можно в «Настройках». Если сборки нет, приложение предложит скачать свежую версию из GitHub." />
                     </StackPanel>
                     <Button Grid.Column="2" Content="Настройки" Style="{StaticResource SmallButton}"
                             VerticalAlignment="Top" Click="NavigateSettings_Click" />
@@ -55,9 +55,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource AccentBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="2" FontWeight="Bold" Foreground="#08120B" FontSize="15"
+                        <TextBlock Text="2" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
@@ -77,15 +77,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource AccentBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="3" FontWeight="Bold" Foreground="#08120B" FontSize="15"
+                        <TextBlock Text="3" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
                         <TextBlock Text="Запустите обход" Style="{StaticResource H2}" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"
-                                   Text="Кнопка «Запустить» в левой панели или в карточке стратегии. Зелёная точка и время работы означают, что обход работает. Все сообщения winws видны в «Журнале winws»." />
+                                   Text="Кнопка «Запустить» в левой панели или в карточке стратегии. Зелёная точка и время работы означают, что обход работает. Все сообщения движка видны в «Журнале winws»." />
                     </StackPanel>
                     <Button Grid.Column="2" Content="Стратегии" Style="{StaticResource SmallButton}"
                             VerticalAlignment="Top" Click="NavigateStrategies_Click" />
@@ -99,9 +99,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource AccentBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="4" FontWeight="Bold" Foreground="#08120B" FontSize="15"
+                        <TextBlock Text="4" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
@@ -119,9 +119,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource AccentBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="5" FontWeight="Bold" Foreground="#08120B" FontSize="15"
+                        <TextBlock Text="5" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
@@ -141,9 +141,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource WarnBrush}"
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource WarnBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="6" FontWeight="Bold" Foreground="#1A1200" FontSize="15"
+                        <TextBlock Text="6" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" FontSize="15"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0">
@@ -157,39 +157,39 @@
             </Border>
 
             <TextBlock Text="ЧАСТЫЕ ВОПРОСЫ" FontSize="11" FontWeight="SemiBold"
-                       Foreground="{StaticResource MutedBrush}" Margin="2,10,0,8" />
+                       Foreground="{DynamicResource MutedBrush}" Margin="2,10,0,8" />
 
-            <Expander Header="Кнопка «Запустить» неактивна" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Кнопка «Запустить» неактивна" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="Стратегия уже запущена как служба Windows. Нажмите «Убрать службу» в карточке стратегии, после этого ручной запуск станет доступен. Одновременно может работать только один обход." />
             </Expander>
 
-            <Expander Header="Антивирус удалил WinDivert" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Антивирус удалил WinDivert" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="WinDivert это компонент перехвата трафика, антивирусы иногда считают его рискованным. Добавьте папку сборки в исключения и восстановите файл bin\WinDivert64.sys, затем переустановите сборку через «Обновления»." />
             </Expander>
 
-            <Expander Header="Discord работает нестабильно" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Discord работает нестабильно" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="Попробуйте стратегию ALT11, ALT12 или ALT13. Если пропадает голос, включите GameFilter в режиме TCP и UDP. Диагностика умеет очищать кэш Discord: это помогает при зависаниях интерфейса и звонков." />
             </Expander>
 
-            <Expander Header="Что такое GameFilter и IPSet" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Что такое GameFilter и IPSet" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="GameFilter включает обход для игр и сервисов на портах выше 1023. IPSet задаёт, к каким адресам применяется обход: none - только домены из списков, any - все адреса, loaded - большой список подсетей из репозитория. Меняются во вкладке «Списки и фильтры»." />
             </Expander>
 
-            <Expander Header="Мои изменения в списках не потеряются?" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Мои изменения в списках не потеряются?" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="При обновлении файлы из папки lists объединяются: ваши строки остаются, новые из релиза добавляются, устаревшие убираются. Свои домены удобнее держать в list-general-user.txt: этот файл приложение не меняет никогда." />
             </Expander>
 
-            <Expander Header="Обход не нужен, как всё выключить" Foreground="{StaticResource TextBrush}"
+            <Expander Header="Обход не нужен, как всё выключить" Foreground="{DynamicResource TextBrush}"
                       Margin="0,0,0,4">
                 <TextBlock Style="{StaticResource Muted}" Margin="8,6,8,10"
                            Text="Нажмите «Остановить» в левой панели. Если обход установлен как служба, сначала нажмите «Убрать службу». Автозапуск приложения отключается в «Настройках»." />

@@ -52,11 +52,14 @@ public static class UpdateCoordinator
             };
         }
 
-        // Pick up the new strategy files and paths.
-        AppState.TrySetRoot(paths.Root, out _);
+        // Pick up the new strategy files and the new engine layout (1.x or 2.x).
+        var updatedPaths = new ZapretPaths(paths.Root);
+        AppState.TrySetRoot(updatedPaths.Root, out _);
 
         var strategyToRestore = AppState.Find(runningStrategy)
-                                ?? AppState.Strategies.FirstOrDefault(s => s.FileName == result.RestartStrategy)
+                                ?? AppState.Strategies.FirstOrDefault(s =>
+                                    s.FileName.Equals(result.RestartStrategy, StringComparison.OrdinalIgnoreCase) ||
+                                    Path.GetFileNameWithoutExtension(s.FileName).Equals(result.RestartStrategy, StringComparison.OrdinalIgnoreCase))
                                 ?? AppState.Selected;
 
         var serviceRestored = false;
@@ -65,7 +68,7 @@ public static class UpdateCoordinator
             log?.Report("Восстановление службы автозапуска...");
             try
             {
-                await new ServiceManager(paths).InstallAsync(strategyToRestore, AppState.GameFilter).ConfigureAwait(false);
+                await new ServiceManager(updatedPaths).InstallAsync(strategyToRestore, AppState.GameFilter).ConfigureAwait(false);
                 serviceRestored = true;
             }
             catch (Exception ex)

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Zapret.Core;
 
-/// <summary>Starts and supervises a single winws.exe process started by the GUI.</summary>
+/// <summary>Starts and supervises one engine process (winws.exe or winws2.exe) started by the GUI.</summary>
 public sealed class WinwsRunner : IDisposable
 {
     private readonly ZapretPaths _paths;
@@ -72,17 +72,19 @@ public sealed class WinwsRunner : IDisposable
         while (_ring.TryDequeue(out _)) { }
     }
 
-    /// <summary>Kills leftover winws.exe processes started from this distribution.</summary>
-    public int StopAllExternal() => WindowsProcess.KillAll("winws");
+    /// <summary>Kills leftover engine processes (winws.exe and winws2.exe) started from this distribution.</summary>
+    public int StopAllExternal() =>
+        WindowsProcess.KillAllFrom(_paths.Winws2Exe) +
+        WindowsProcess.KillAllFrom(_paths.LegacyWinwsExe);
 
     public async Task StartAsync(Strategy strategy, GameFilter gameFilter, CancellationToken ct = default)
     {
         if (!_paths.IsValid)
-            throw new InvalidOperationException("Не найден winws.exe. Проверьте папку zapret.");
+            throw new InvalidOperationException($"Не найден {_paths.WinwsExe}. Проверьте папку zapret.");
         if (!WindowsProcess.IsElevated)
             throw new InvalidOperationException("Нужны права администратора.");
 
-        // winws can only run once: a service instance would be killed by the manual start.
+        // The engine can only run once per folder: a service instance would be killed by the manual start.
         var serviceState = await WindowsProcess.GetServiceStateAsync("zapret", ct).ConfigureAwait(false);
         if (serviceState is "RUNNING" or "START_PENDING" or "STOP_PENDING")
             throw new InvalidOperationException(
@@ -93,7 +95,7 @@ public sealed class WinwsRunner : IDisposable
 
         var args = WinwsCommandBuilder.BuildArgs(strategy, gameFilter, _paths);
         Directory.CreateDirectory(_logDir);
-        var logFile = Path.Combine(_logDir, $"winws-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        var logFile = Path.Combine(_logDir, $"{_paths.ProcessName}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         LogFile = logFile;
         _logWriter = new StreamWriter(new FileStream(logFile, FileMode.Create, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false))
         {
@@ -113,7 +115,7 @@ public sealed class WinwsRunner : IDisposable
         foreach (var a in args) psi.ArgumentList.Add(a);
 
         AppendLog("=== " + strategy.Name + " ===");
-        AppendLog("> winws.exe " + WinwsCommandBuilder.Join(args));
+        AppendLog("> " + _paths.EngineDisplay + " " + WinwsCommandBuilder.Join(args));
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, e) => { if (!string.IsNullOrEmpty(e.Data)) AppendLog(e.Data); };
@@ -122,7 +124,7 @@ public sealed class WinwsRunner : IDisposable
         {
             int code;
             try { code = process.ExitCode; } catch { code = -1; }
-            AppendLog($"=== winws завершился, код {code} ===");
+            AppendLog($"=== {_paths.ProcessName} завершился, код {code} ===");
             lock (_gate)
             {
                 if (ReferenceEquals(_process, process))
@@ -152,16 +154,16 @@ public sealed class WinwsRunner : IDisposable
             throw;
         }
 
-        await WaitReadyAsync(process, ct).ConfigureAwait(false);
+        await WaitReadyAsync(process, _paths.ProcessName, ct).ConfigureAwait(false);
     }
 
-    private static async Task WaitReadyAsync(Process process, CancellationToken ct)
+    private static async Task WaitReadyAsync(Process process, string processName, CancellationToken ct)
     {
         for (var i = 0; i < 10; i++)
         {
             await Task.Delay(150, ct).ConfigureAwait(false);
             if (process.HasExited)
-                throw new InvalidOperationException($"winws завершился сразу после запуска (код {process.ExitCode}). Включите журнал и проверьте аргументы.");
+                throw new InvalidOperationException($"{processName} завершился сразу после запуска (код {process.ExitCode}). Включите журнал и проверьте аргументы.");
         }
     }
 

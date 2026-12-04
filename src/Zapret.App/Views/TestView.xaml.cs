@@ -168,6 +168,9 @@ public partial class TestView : UserControl, IRefreshableView
         _rows.Clear();
         _progressRows.Clear();
         ResultsGrid.ItemsSource = _progressRows;
+        TestNoteText.Text = "Промежуточные ошибки могут включать сервисы, недоступные у всех стратегий. " +
+                           "В конце такие сервисы исключаются из оценки, поэтому итоговое число ошибок может быть меньше.";
+        TestNoteText.Visibility = Visibility.Visible;
 
         var log = new Progress<string>(line =>
         {
@@ -235,7 +238,12 @@ public partial class TestView : UserControl, IRefreshableView
             {
                 foreach (var result in results) result.DropTargets(deadTargets);
                 maxScore = StrategyTester.MaxScoreForAttempts(results.Max(r => r.AttemptCount), runDpi, runUdp, runMedia);
-                excludedNote = $"Недоступны у всех стратегий и исключены из оценки: {string.Join(", ", deadTargets)}. ";
+                excludedNote = $"Недоступны у всех стратегий и исключены из оценки: {string.Join(", ", deadTargets)}.";
+                TestNoteText.Text = excludedNote;
+            }
+            else if (results.Count > 0)
+            {
+                TestNoteText.Text = "Все выбранные сервисы были доступны хотя бы у одной стратегии.";
             }
 
             var sorted = results
@@ -267,7 +275,7 @@ public partial class TestView : UserControl, IRefreshableView
                         ? "Все стратегии показали одинаковый результат на доступных сервисах. Проверьте 2-3 вручную."
                         : $"Равноценные кандидаты: {string.Join(", ", ties)}. Проверьте их вручную."
                     : $"Лучшая стратегия: {best.Strategy.Name} (качество {Quality(best, maxScore)}, проверки {best.OkRatio}, ошибок {best.Errors}).";
-                StageText.Text = excludedNote + tieText;
+                StageText.Text = tieText;
             }
             else
             {

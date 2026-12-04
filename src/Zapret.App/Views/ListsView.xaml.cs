@@ -33,6 +33,7 @@ public partial class ListsView : UserControl, IRefreshableView
         LoadIpSet();
         LoadHosts();
         LoadYouTube();
+        LoadYouTubeWs();
         LoadDiscord();
         LoadGameFilter();
     }
@@ -269,6 +270,69 @@ public partial class ListsView : UserControl, IRefreshableView
         YouTubeIncludeButton.IsEnabled = applied;
     }
 
+    private void LoadYouTubeWs()
+    {
+        if (AppState.Paths is null) return;
+
+        if (!AppState.Paths.IsZapret2)
+        {
+            YouTubeWsPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        YouTubeWsPanel.Visibility = Visibility.Visible;
+        AppState.ReloadYouTubeWs();
+        var ws = AppState.YouTubeWs;
+        if (ws is null) return;
+
+        _loading = true;
+        YouTubeWsModeBox.Items.Clear();
+        ComboBoxItem? selected = null;
+        foreach (var mode in ws.AvailableModes)
+        {
+            var item = new ComboBoxItem
+            {
+                Content = mode,
+                Tag = mode,
+                ToolTip = YouTubeWs.Describe(mode)
+            };
+            YouTubeWsModeBox.Items.Add(item);
+            if (mode.Equals(ws.Mode, StringComparison.OrdinalIgnoreCase)) selected = item;
+        }
+        YouTubeWsModeBox.SelectedItem = selected ?? YouTubeWsModeBox.Items.Cast<ComboBoxItem>().FirstOrDefault();
+        _loading = false;
+
+        YouTubeWsStatusText.Text = ws.Status;
+        YouTubeWsStatusText.ToolTip = "Режим профиля GooglevideoWS из utils\\youtube_ws.enabled.";
+        YouTubeWsHint.Text = "Фикс зависаний YouTube в 2.0. Выключите, если видео ломается: ws-fake самый агрессивный.";
+    }
+
+    private async void ApplyYouTubeWs_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || AppState.Paths is null || AppState.YouTubeWs is null) return;
+
+        var mode = (YouTubeWsModeBox.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (string.IsNullOrWhiteSpace(mode)) return;
+
+        var ws = AppState.YouTubeWs;
+        ws.Mode = mode;
+        try
+        {
+            ws.Save();
+        }
+        catch (Exception ex)
+        {
+            MainWindow.ShowError("Не удалось сохранить utils\\youtube_ws.enabled: " + ex.Message);
+            return;
+        }
+        AppState.ReloadYouTubeWs();
+
+        var restart = await AppState.RestartBypassAsync();
+        LoadYouTubeWs();
+        var message = "YouTube WS: " + ws.Status + ".";
+        (Application.Current.MainWindow as MainWindow)?.ShowStatus(message + " " + restart);
+    }
+
     private async void YouTubeExclude_Click(object sender, RoutedEventArgs e)
     {
         if (AppState.Paths is null) return;
@@ -293,6 +357,7 @@ public partial class ListsView : UserControl, IRefreshableView
         MainWindow.ShowInfo(result.Message + "\n\n" + restart);
         LoadEditor();
         LoadYouTube();
+        LoadYouTubeWs();
     }
 
     private async void YouTubeInclude_Click(object sender, RoutedEventArgs e)
@@ -318,6 +383,7 @@ public partial class ListsView : UserControl, IRefreshableView
         MainWindow.ShowInfo(result.Message + "\n\n" + restart);
         LoadEditor();
         LoadYouTube();
+        LoadYouTubeWs();
     }
 
     private void YoutubeButtonsState(bool enabled)

@@ -25,6 +25,7 @@
 - В `release\` хранится только текущая версия. Предыдущие автоматически переносятся в `release\backup\<версия>\`; там хранятся две последние версии до текущей, более старые удаляются.
 - Очистка: `tools\cleanup-release.ps1`, вызывается из `make-portable.ps1`, `make-release.ps1` и `make-setup.ps1`.
 - Перед релизом прогнать проверки: `dotnet run --project src\Zapret.Check -c Release -- src\zapret`.
+- Приложение поддерживает оба движка: Zapret 1.x (`bin\winws.exe`) и Zapret 2.0 (`bin\winws2.exe`, папка `lua`). Движок определяется по содержимому папки, ломать поддержку 1.x нельзя.
 - Команды сборки: `tools\make-portable.ps1`, затем `tools\make-release.ps1`, затем `tools\make-setup.ps1`.
 
 ## Списки

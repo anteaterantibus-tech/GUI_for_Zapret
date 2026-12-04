@@ -20,6 +20,12 @@ public static class AppPaths
     }
 }
 
+public enum AppTheme
+{
+    Dark,
+    Light
+}
+
 public sealed class TargetSetting
 {
     public string Name { get; set; } = "";
@@ -42,6 +48,11 @@ public sealed class AppSettings
     public bool AutoStartStrategy { get; set; }
 
     public bool MinimizeToTray { get; set; } = true;
+
+    /// <summary>Dark purple or light lavender interface.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
+
     public bool CheckUpdatesOnStart { get; set; } = true;
     public bool HasSeenGuide { get; set; }
     public string? LastUpdateCheckUtc { get; set; }
@@ -104,7 +115,9 @@ public sealed class AppSettings
         new() { Name = "Discord", Url = "https://discord.com", PingHost = "discord.com" },
         new() { Name = "Discord CDN", Url = "https://cdn.discordapp.com", PingHost = "cdn.discordapp.com" },
         new() { Name = "YouTube", Url = "https://www.youtube.com", PingHost = "www.youtube.com" },
+        new() { Name = "YouTube Short", Url = "https://youtu.be", PingHost = "youtu.be" },
         new() { Name = "YouTube видео", Url = "https://redirector.googlevideo.com", PingHost = "redirector.googlevideo.com" },
+        new() { Name = "YouTube превью", Url = "https://i.ytimg.com", PingHost = "i.ytimg.com" },
         new() { Name = "Google", Url = "https://www.google.com", PingHost = "www.google.com" },
         new() { Name = "Cloudflare", Url = "https://www.cloudflare.com", PingHost = "www.cloudflare.com" },
         new() { Name = "Telegram Web", Url = "https://web.telegram.org", PingHost = "web.telegram.org" },

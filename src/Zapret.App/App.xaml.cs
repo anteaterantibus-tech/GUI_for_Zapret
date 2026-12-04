@@ -56,6 +56,11 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+
+        // Read the saved theme before StartupUri creates the main window.
+        var startupSettings = AppSettings.Load();
+        ThemeManager.Apply(startupSettings.Theme);
+
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {

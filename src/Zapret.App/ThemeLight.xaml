@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Light lavender palette. The alternative to the dark purple theme. -->
+    <SolidColorBrush x:Key="BgBrush" Color="#F4F0FB" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#EBE4F7" />
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#F3EDFD" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#D9CEEE" />
+    <SolidColorBrush x:Key="TextBrush" Color="#2B2140" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#6E6385" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#7C5CBF" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#6D4CAF" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#B7791F" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#C53030" />
+    <SolidColorBrush x:Key="InfoBrush" Color="#4C6EF5" />
+
+    <SolidColorBrush x:Key="SoftHighlightBrush" Color="#EDE4FA" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#F1E9FB" />
+    <SolidColorBrush x:Key="NavCheckedBrush" Color="#E7DCF8" />
+    <SolidColorBrush x:Key="InputBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ComboItemSelectedBrush" Color="#E2D4FA" />
+    <SolidColorBrush x:Key="ComboBorderHoverBrush" Color="#B9A8D8" />
+    <SolidColorBrush x:Key="GridHeaderBrush" Color="#F8F4FE" />
+    <SolidColorBrush x:Key="GridSelectedBrush" Color="#E9DDFB" />
+    <SolidColorBrush x:Key="ProgressBackgroundBrush" Color="#E4D9F3" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#C9B8E3" />
+
+    <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#FDE8E8" />
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#F5B5B5" />
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#B42318" />
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#FBD5D5" />
+
+    <SolidColorBrush x:Key="GuideWarnBackgroundBrush" Color="#FFF7E6" />
+    <SolidColorBrush x:Key="GuideWarnBorderBrush" Color="#E8D3A3" />
+    <SolidColorBrush x:Key="ProfileCardBrush" Color="#F7F2FF" />
+
+</ResourceDictionary>

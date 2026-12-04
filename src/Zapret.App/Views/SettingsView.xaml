@@ -14,7 +14,7 @@
                 <StackPanel>
                     <TextBlock Text="Папка сборки" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,3,0,0"
-                               Text="Нужна папка, в которой лежат bin\winws.exe, lists и general*.bat." />
+                               Text="Нужна папка, в которой лежат bin\winws2.exe (Zapret 2) или bin\winws.exe (1.x), lists и general*.bat." />
                     <TextBox x:Name="RootBox" Style="{StaticResource Input}" Margin="0,10,0,0" IsReadOnly="True" />
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="Выбрать папку..." Style="{StaticResource SmallButton}" Margin="0,0,8,0"
@@ -28,6 +28,23 @@
             <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="Поведение" Style="{StaticResource H2}" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Тема оформления" />
+                            <TextBlock Text="Тёмная фиолетовая или светлая лавандовая" Style="{StaticResource Muted}"
+                                       FontSize="10.5" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="150"
+                                  AutomationProperties.Name="Тема оформления"
+                                  SelectionChanged="ThemeCombo_SelectionChanged">
+                            <ComboBoxItem Content="Тёмная" Tag="dark" />
+                            <ComboBoxItem Content="Светлая" Tag="light" />
+                        </ComboBox>
+                    </Grid>
                     <CheckBox x:Name="RunAtLogonCheck" Content="Запускать Zapret Control при входе в Windows (в трее)"
                               Margin="0,10,0,0" Checked="Setting_Changed" Unchecked="Setting_Changed" />
                     <CheckBox x:Name="AutoStartCheck" Content="Автоматически запускать выбранную стратегию при старте"
@@ -69,7 +86,7 @@
                 <StackPanel>
                     <TextBlock Text="О приложении" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
-                               Text="Zapret Control - графическая оболочка для сборки Flowseal/zapret-discord-youtube. Приложение не является VPN и не отправляет трафик через третьи серверы: оно запускает winws.exe из вашей папки сборки с теми же аргументами, что и .bat файлы." />
+                               Text="Zapret Control - графическая оболочка для сборки Flowseal/zapret-discord-youtube. Приложение не является VPN и не отправляет трафик через третьи серверы: оно запускает движок (winws2.exe в 2.0 или winws.exe в 1.x) из вашей папки сборки с теми же аргументами, что и .bat файлы." />
                     <TextBlock x:Name="AboutText" Style="{StaticResource Mono}" FontSize="11" Margin="0,10,0,0" />
                     <Button Content="Открыть журнал приложения" Style="{StaticResource SmallButton}"
                             Margin="0,10,0,0" HorizontalAlignment="Left" Click="OpenAppLog_Click" />

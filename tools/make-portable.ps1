@@ -48,6 +48,15 @@ Copy-Item -LiteralPath $distPlain -Destination $distPortable -Force
 $portable = Join-Path $outDir "ZapretControl-$Version-Portable.exe"
 Copy-Item -LiteralPath $distPortable -Destination $portable -Force
 
+# Version-specific icon for the desktop shortcut. A stable file name per major
+# version avoids the Windows icon cache showing the previous icon when the exe
+# path stays the same between builds.
+$major = ($Version -split '\.')[0]
+$iconSource = Join-Path $root "src\Zapret.App\app.ico"
+if (Test-Path -LiteralPath $iconSource) {
+    Copy-Item -LiteralPath $iconSource -Destination (Join-Path $outDir "ZapretControl-$major.ico") -Force
+}
+
 # The in-app PDF button looks for a manual next to the executable.
 $pdf = Get-ChildItem -LiteralPath (Join-Path $root "docs") -Filter *.pdf -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($pdf) {

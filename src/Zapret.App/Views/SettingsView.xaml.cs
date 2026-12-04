@@ -24,6 +24,16 @@ public partial class SettingsView : UserControl, IRefreshableView
         TrayCheck.IsChecked = AppState.Settings.MinimizeToTray;
         UpdateCheckBox.IsChecked = AppState.Settings.CheckUpdatesOnStart;
         AutoInstallCheck.IsChecked = AppState.Settings.AutoInstallUpdates;
+        foreach (var item in ThemeCombo.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Tag as string,
+                    AppState.Settings.Theme == AppTheme.Dark ? "dark" : "light",
+                    StringComparison.Ordinal))
+            {
+                ThemeCombo.SelectedItem = item;
+                break;
+            }
+        }
         _ = RefreshRunAtLogonAsync();
 
         foreach (var item in TimeoutCombo.Items.OfType<ComboBoxItem>())
@@ -38,7 +48,7 @@ public partial class SettingsView : UserControl, IRefreshableView
 
         var enabled = AppState.Settings.Targets.Count(t => t.Enabled);
         TargetsText.Text = $"Целей в списке: {AppState.Settings.Targets.Count}, включено: {enabled}.";
-        AboutText.Text = $"Zapret Control {AppInfo.Version}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nwinws.exe: {AppState.Paths?.WinwsExe ?? "-"}";
+        AboutText.Text = $"Zapret Control {AppInfo.Version}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nДвижок: {AppState.Paths?.EngineDisplay ?? "-"}\n{AppState.Paths?.WinwsExe ?? "-"}";
         _loading = false;
     }
 
@@ -84,6 +94,20 @@ public partial class SettingsView : UserControl, IRefreshableView
         AppState.Settings.Save();
 
         _ = SetRunAtLogonAsync(RunAtLogonCheck.IsChecked == true);
+    }
+
+    private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        var tag = (ThemeCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        var theme = tag == "light" ? AppTheme.Light : AppTheme.Dark;
+        if (AppState.Settings.Theme == theme) return;
+
+        AppState.Settings.Theme = theme;
+        AppState.Settings.Save();
+        ThemeManager.Apply(theme);
+        (Application.Current.MainWindow as MainWindow)?.ShowStatus(
+            theme == AppTheme.Dark ? "Тема: тёмная фиолетовая." : "Тема: светлая лавандовая.");
     }
 
     private void TimeoutCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

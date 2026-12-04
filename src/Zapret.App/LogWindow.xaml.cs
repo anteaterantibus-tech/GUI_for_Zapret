@@ -11,6 +11,7 @@ public partial class LogWindow : Window
     public LogWindow()
     {
         InitializeComponent();
+        SourceInitialized += (_, _) => WindowChrome.UseThemeTitleBar(this, ThemeManager.Current == AppTheme.Dark);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _timer.Tick += (_, _) => Refresh();
@@ -38,8 +39,8 @@ public partial class LogWindow : Window
         LogBox.ScrollToEnd();
         LogPathText.Text = runner.LogFile;
         HintText.Text = runner.IsRunning
-            ? $"winws работает, PID {runner.ProcessId}, стратегия {runner.CurrentStrategy}."
-            : "winws не запущен.";
+            ? $"{AppState.Paths?.ProcessName ?? "winws"} работает, PID {runner.ProcessId}, стратегия {runner.CurrentStrategy}."
+            : "Обход не запущен.";
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)

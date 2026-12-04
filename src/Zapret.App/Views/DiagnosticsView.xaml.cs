@@ -87,14 +87,15 @@ public partial class DiagnosticsView : UserControl, IRefreshableView
 
         foreach (var group in checks.GroupBy(c => c.Group))
         {
-            ChecksPanel.Children.Add(new TextBlock
+            var header = new TextBlock
             {
                 Text = group.Key.ToUpperInvariant(),
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("MutedBrush"),
                 Margin = new Thickness(2, 10, 0, 8)
-            });
+            };
+            header.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            ChecksPanel.Children.Add(header);
 
             foreach (var check in group)
             {
@@ -115,10 +116,10 @@ public partial class DiagnosticsView : UserControl, IRefreshableView
             Width = 9,
             Height = 9,
             CornerRadius = new CornerRadius(5),
-            Background = StatusBrush(check.Status),
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 6, 10, 0)
         };
+        dot.SetResourceReference(Border.BackgroundProperty, StatusBrushKey(check.Status));
         Grid.SetColumn(dot, 0);
         grid.Children.Add(dot);
 
@@ -126,14 +127,15 @@ public partial class DiagnosticsView : UserControl, IRefreshableView
         text.Children.Add(new TextBlock { Text = check.Title, FontWeight = FontWeights.SemiBold });
         if (!string.IsNullOrWhiteSpace(check.Detail))
         {
-            text.Children.Add(new TextBlock
+            var detail = new TextBlock
             {
                 Text = check.Detail,
-                Foreground = (Brush)FindResource("MutedBrush"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 3, 0, 0)
-            });
+            };
+            detail.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            text.Children.Add(detail);
         }
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
@@ -177,13 +179,13 @@ public partial class DiagnosticsView : UserControl, IRefreshableView
         };
     }
 
-    private Brush StatusBrush(DiagStatus status) => (Brush)FindResource(status switch
+    private static string StatusBrushKey(DiagStatus status) => status switch
     {
         DiagStatus.Ok => "AccentBrush",
         DiagStatus.Warning => "WarnBrush",
         DiagStatus.Error => "DangerBrush",
         _ => "InfoBrush"
-    });
+    };
 
     private static TextBlock Message(string text) => new()
     {
