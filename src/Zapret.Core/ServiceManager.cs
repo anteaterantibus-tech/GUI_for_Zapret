@@ -18,6 +18,9 @@ public enum ServiceState
 public sealed class ServiceManager
 {
     public const string ServiceName = "zapret1";
+
+    /// <summary>Service of the other engine line. Only one line may run at a time.</summary>
+    public const string OtherServiceName = "zapret";
     public const string DriverName = "WinDivert";
     public const string StrategyValueName = "zapret-discord-youtube";
 
@@ -119,6 +122,26 @@ public sealed class ServiceManager
 
         var start = await WindowsProcess.ScAsync("start", ServiceName).ConfigureAwait(false);
         return start.Ok;
+    }
+
+    /// <summary>
+    /// Stops the service of the other engine line so winws and winws2 never run
+    /// together. Both engines use WinDivert and would break each other's traffic.
+    /// </summary>
+    public async Task StopOtherAsync(CancellationToken ct = default)
+    {
+        var state = await WindowsProcess.GetServiceStateAsync(OtherServiceName, ct).ConfigureAwait(false);
+        if (state is null) return;
+
+        await WindowsProcess.ScAsync("stop", OtherServiceName).ConfigureAwait(false);
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.Delay(250, ct).ConfigureAwait(false);
+            var s = await WindowsProcess.GetServiceStateAsync(OtherServiceName, ct).ConfigureAwait(false);
+            if (s is null or "STOPPED") break;
+        }
+        WindowsProcess.KillAll("winws");
+        WindowsProcess.KillAll("winws2");
     }
 
     public async Task<bool> UninstallAsync(CancellationToken ct = default)
