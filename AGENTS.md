@@ -9,9 +9,9 @@
 
 ## Ярлык на рабочем столе
 
-- Проект выпускается двумя линиями: `Zapret Control 1.x` с движком zapret 1.x и `Zapret Control` с движком zapret 2.x.
+- Проект выпускается двумя линиями: `Zapret Control 1.x` с движком zapret 1.x и `Zapret Control 2.x` с движком zapret 2.x.
 - Линия 1.x: ярлык `Zapret Control 1.x` ведёт на `release\1.x\ZapretControl-1.10.4-Portable.exe`.
-- Линия 2.x: ярлык `Zapret Control` ведёт на `release\ZapretControl-<версия>-Portable.exe`.
+- Линия 2.x: ярлык `Zapret Control 2.x` ведёт на `release\ZapretControl-<версия>-Portable.exe`.
 - Ярлыки не должны вести на `dist\`, Setup.exe или установленную копию в `%LOCALAPPDATA%`.
 - Реализация: `tools\update-shortcut.ps1` с параметром `-Name`. Его обязаны вызывать `make-portable.ps1`, `make-release.ps1` и `make-setup.ps1` (если не передан `-NoDesktopShortcut`).
 - Установщик (`install.ps1`) не должен удалять или перезаписывать чужой ярлык: линия 1.x трогает только ярлыки, ведущие в `%LOCALAPPDATA%\ZapretControl1`, линия 2.x только в `%LOCALAPPDATA%\ZapretControl`.

@@ -58,6 +58,7 @@
                                 Margin="0,12,0,0" Click="ToggleRun_Click" />
                         <Button x:Name="SidebarInstallServiceButton" Content="В автозапуск"
                                 Style="{StaticResource SmallButton}" Margin="0,8,0,0"
+                                Visibility="Collapsed"
                                 Click="SidebarInstallService_Click" />
                         <Button x:Name="SidebarRemoveServiceButton" Content="Убрать службу"
                                 Style="{StaticResource DangerButton}" Padding="10,4" FontSize="12"

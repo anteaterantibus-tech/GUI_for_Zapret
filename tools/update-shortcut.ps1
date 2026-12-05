@@ -1,6 +1,6 @@
 param(
     [string]$ReleaseDir = "",
-    [string]$Name = "Zapret Control",
+    [string]$Name = "Zapret Control 2.x",
     [switch]$NoDesktopShortcut
 )
 

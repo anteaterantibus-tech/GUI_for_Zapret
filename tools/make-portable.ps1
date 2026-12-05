@@ -70,7 +70,7 @@ Write-Host "[OK] $portable ($mb MB)"
 # A stable desktop shortcut: its name never contains the version, but it always
 # points to the freshly built portable release exe.
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $outDir
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $outDir -Name "Zapret Control 2.x"
 }
 
 Write-Host "[OK] $distPortable"

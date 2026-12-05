@@ -171,7 +171,7 @@ if (-not (Test-Path -LiteralPath $releaseExe)) {
     }
 }
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $OutputDir
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $OutputDir -Name "Zapret Control 2.x"
 }
 
 & (Join-Path $PSScriptRoot "cleanup-release.ps1") -ReleaseDir $OutputDir -CurrentVersion $Version

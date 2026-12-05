@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         SourceInitialized += (_, _) => WindowChrome.UseThemeTitleBar(this, ThemeManager.Current == AppTheme.Dark);
         StartShowWindowListener();
+        RefreshStatus();
     }
 
     /// <summary>Lets a second launch bring this window back from the tray instead of doing nothing.</summary>
@@ -285,22 +286,11 @@ public partial class MainWindow : Window
                 ? "Остановить обход и снять автозапуск."
                 : "Включить обход и добавить его в автозапуск.";
 
-        var serviceInstalledForRoot =
-            AppState.ServiceBelongsToRoot &&
-            AppState.ServiceStateValue is ServiceState.Running or ServiceState.Stopped;
-        var canInstallService =
-            !serviceInstalledForRoot &&
-            !foreignService &&
-            AppState.ServiceStateValue != ServiceState.Pending &&
-            AppState.Selected is not null;
-
-        SidebarRemoveServiceButton.Visibility = serviceInstalledForRoot
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        SidebarInstallServiceButton.Visibility = canInstallService
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        SidebarInstallServiceButton.IsEnabled = canInstallService;
+        // The single toggle above already installs and removes the service.
+        // Keep the old separate service buttons hidden so there is one control.
+        SidebarRemoveServiceButton.Visibility = Visibility.Collapsed;
+        SidebarInstallServiceButton.Visibility = Visibility.Collapsed;
+        SidebarInstallServiceButton.IsEnabled = false;
 
         FooterService.Text = serviceRunning || foreignService ? "Автозапуск включён" : "";
 

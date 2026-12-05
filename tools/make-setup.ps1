@@ -71,7 +71,7 @@ Write-Host "[OK] Setup exe:      $output ($setupMb MB)"
 Write-Host "     Single file, contains the app and the payload."
 
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir (Join-Path $root "release")
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir (Join-Path $root "release") -Name "Zapret Control 2.x"
 }
 
 & (Join-Path $PSScriptRoot "cleanup-release.ps1") -ReleaseDir (Join-Path $root "release") -CurrentVersion $Version
