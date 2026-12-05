@@ -9,9 +9,9 @@
     <AssemblyName>ZapretControlSetup</AssemblyName>
     <RootNamespace>Zapret.Setup</RootNamespace>
     <ApplicationIcon>..\Zapret.App\app.ico</ApplicationIcon>
-    <AssemblyTitle>Zapret Control Setup</AssemblyTitle>
-    <Product>Zapret Control</Product>
-    <Description>Zapret Control installer</Description>
+    <AssemblyTitle>Zapret Control 2.x Setup</AssemblyTitle>
+    <Product>Zapret Control 2.x</Product>
+    <Description>Zapret Control 2.x installer</Description>
     <Version>2.0.0</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishTrimmed>true</PublishTrimmed>

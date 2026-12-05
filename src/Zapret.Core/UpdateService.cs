@@ -7,7 +7,7 @@ namespace Zapret.Core;
 
 public static class AppInfo
 {
-    public const string Name = "Zapret Control";
+    public const string Name = "Zapret Control 2.x";
     public const string Version = "2.0.0";
 
     /// <summary>

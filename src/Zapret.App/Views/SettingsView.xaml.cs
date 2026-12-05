@@ -48,7 +48,7 @@ public partial class SettingsView : UserControl, IRefreshableView
 
         var enabled = AppState.Settings.Targets.Count(t => t.Enabled);
         TargetsText.Text = $"Целей в списке: {AppState.Settings.Targets.Count}, включено: {enabled}.";
-        AboutText.Text = $"Zapret Control {AppInfo.Version}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nДвижок: {AppState.Paths?.EngineDisplay ?? "-"}\n{AppState.Paths?.WinwsExe ?? "-"}";
+        AboutText.Text = $"Zapret Control 2.x {AppInfo.Version}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nДвижок: {AppState.Paths?.EngineDisplay ?? "-"}\n{AppState.Paths?.WinwsExe ?? "-"}";
         _loading = false;
     }
 
