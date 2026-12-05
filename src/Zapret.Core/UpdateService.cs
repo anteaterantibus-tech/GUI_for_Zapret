@@ -11,6 +11,18 @@ public static class AppInfo
     public const string Version = "2.0.0";
 
     /// <summary>
+    /// Major line of the zapret engine this build may install and update.
+    /// The 2.x line accepts zapret 2.x and newer and rejects 1.x archives.
+    /// </summary>
+    public const int EngineMajor = 2;
+
+    public static bool AllowsEngineVersion(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return false;
+        return UpdateService.MajorVersion(version) >= EngineMajor;
+    }
+
+    /// <summary>
     /// The portable build is the exe whose file name carries the Portable suffix.
     /// The same binary is shipped as ZapretControl-<version>-Portable.exe for direct
     /// use and as ZapretControl.exe inside the installer package.
@@ -138,14 +150,23 @@ public sealed class UpdateService
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
 
-            using var response = await _api.GetAsync(ReleasesApi + "/latest", timeout.Token).ConfigureAwait(false);
+            // Do not use /releases/latest: it returns the newest release of any
+            // engine line. The 2.x app must skip 1.x releases.
+            using var response = await _api.GetAsync(ReleasesApi + "?per_page=30", timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 return await GetLatestReleaseFallbackAsync(ct).ConfigureAwait(false);
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token).ConfigureAwait(false);
 
-            return ReadRelease(doc.RootElement);
+            foreach (var element in doc.RootElement.EnumerateArray())
+            {
+                if (element.TryGetProperty("draft", out var draft) && draft.GetBoolean()) continue;
+                var release = ReadRelease(element);
+                if (AppInfo.AllowsEngineVersion(release.Tag)) return release;
+            }
+
+            return null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -169,6 +190,7 @@ public sealed class UpdateService
     {
         var tag = await GetBranchVersionAsync(ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(tag)) return null;
+        if (!AppInfo.AllowsEngineVersion(tag)) return null;
 
         return new ReleaseInfo
         {
@@ -200,6 +222,7 @@ public sealed class UpdateService
             {
                 if (element.TryGetProperty("draft", out var draft) && draft.GetBoolean()) continue;
                 var release = ReadRelease(element);
+                if (!AppInfo.AllowsEngineVersion(release.Tag)) continue;
                 if (installedVersion is not null && CompareVersions(release.Tag, installedVersion) <= 0) continue;
                 list.Add(release);
                 if (list.Count >= max) break;
@@ -252,7 +275,7 @@ public sealed class UpdateService
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
 
-            using var response = await _api.GetAsync(ReleasesApi + "?per_page=10", timeout.Token).ConfigureAwait(false);
+            using var response = await _api.GetAsync(ReleasesApi + "?per_page=30", timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) return Array.Empty<ReleaseInfo>();
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
@@ -262,7 +285,9 @@ public sealed class UpdateService
             foreach (var element in doc.RootElement.EnumerateArray())
             {
                 if (element.TryGetProperty("draft", out var draft) && draft.GetBoolean()) continue;
-                list.Add(ReadRelease(element));
+                var release = ReadRelease(element);
+                if (!AppInfo.AllowsEngineVersion(release.Tag)) continue;
+                list.Add(release);
                 if (list.Count >= count) break;
             }
             return list;
@@ -346,6 +371,14 @@ public sealed class UpdateService
 
             var newPaths = new ZapretPaths(newRoot);
             result.NewVersion = GetInstalledVersion(newPaths) ?? Path.GetFileName(newRoot);
+
+            if (!AppInfo.AllowsEngineVersion(result.NewVersion))
+                throw new InvalidOperationException(
+                    "Эта версия Zapret Control работает только с zapret " + AppInfo.EngineMajor +
+                    ".x и выше, а в архиве " + result.NewVersion + ". Обновление отменено, текущая сборка не изменена.");
+            if (!File.Exists(Path.Combine(newRoot, "bin", "winws2.exe")))
+                throw new InvalidOperationException(
+                    "В архиве движок zapret 1.x. Линия 2.x работает только с zapret 2.x и выше. Обновление отменено.");
 
             log?.Report("Остановка текущей стратегии...");
             var service = new ServiceManager(paths);
