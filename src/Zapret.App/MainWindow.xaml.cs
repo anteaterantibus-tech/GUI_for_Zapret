@@ -75,7 +75,7 @@ public partial class MainWindow : Window
             var choice = MessageBox.Show(
                 "Папка со сборкой zapret не найдена.\n\n" +
                 "Скачать свежую сборку zapret-discord-youtube из GitHub автоматически?\n" +
-                "Она будет сохранена в %LOCALAPPDATA%\\ZapretControl\\zapret.\n\n" +
+                "Она будет сохранена в %LOCALAPPDATA%\\ZapretControl1\\zapret.\n\n" +
                 "Да - скачать, Нет - указать папку вручную.",
                 "Zapret Control", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
@@ -408,13 +408,13 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// First run without a distribution: downloads the latest zapret-discord-youtube
-    /// release and unpacks it into %LOCALAPPDATA%\ZapretControl\zapret.
+    /// release and unpacks it into %LOCALAPPDATA%\ZapretControl1\zapret.
     /// </summary>
     private async Task DownloadFreshBuildAsync()
     {
         var target = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ZapretControl",
+            "ZapretControl1",
             "zapret");
 
         AppState.Busy = true;
