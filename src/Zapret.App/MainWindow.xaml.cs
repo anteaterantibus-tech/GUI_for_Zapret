@@ -264,17 +264,13 @@ public partial class MainWindow : Window
                         _ => "Служба: неизвестное состояние"
                     };
 
-        ToggleRunButton.Content = serviceRunning
-            ? "Работает службой"
-            : manualRunning
-                ? "Остановить"
-                : "Запустить";
-        ToggleRunButton.IsEnabled = !serviceRunning && !foreignService;
-        ToggleRunButton.ToolTip = serviceRunning
-            ? "Обход запущен службой. Чтобы запускать вручную, нажмите «Убрать службу» в карточке стратегии."
-            : foreignService
-                ? "Служба zapret запущена из другой папки. Остановите её в той установке."
-                : null;
+        ToggleRunButton.Content = active ? "Выключить" : "Включить";
+        ToggleRunButton.IsEnabled = !foreignService && !AppState.Busy;
+        ToggleRunButton.ToolTip = foreignService
+            ? "Служба zapret1 запущена из другой папки. Остановите её в той установке."
+            : active
+                ? "Остановить обход и снять автозапуск."
+                : "Включить обход и добавить его в автозапуск.";
 
         FooterService.Text = serviceRunning || foreignService ? "Автозапуск включён" : "";
 
@@ -309,36 +305,72 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (AppState.IsRunning)
+        var serviceRunning = AppState.ServiceStateValue == ServiceState.Running && AppState.ServiceBelongsToRoot;
+        var foreignService = AppState.ServiceStateValue == ServiceState.Running && !AppState.ServiceBelongsToRoot;
+        if (foreignService)
         {
-            UiHeartbeat.SetStage("остановка обхода");
-            await AppState.StopAsync();
-            ShowStatus("Обход остановлен.");
-            RefreshStatus();
+            ShowError("Служба zapret1 запущена из другой папки. Остановите её в той установке.");
+            return;
+        }
+
+        var active = AppState.IsRunning || serviceRunning || AppState.ServiceBelongsToRoot;
+
+        if (active)
+        {
+            try
+            {
+                ToggleRunButton.IsEnabled = false;
+                UiHeartbeat.SetStage("выключение обхода");
+                ShowStatus("Выключение и снятие автозапуска...");
+                if (AppState.IsRunning) await AppState.StopAsync();
+                if (AppState.Service is not null && AppState.ServiceBelongsToRoot)
+                    await AppState.Service.UninstallAsync();
+                ShowStatus("Обход выключен, автозапуск снят.");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Не удалось выключить обход", ex);
+                ShowError(ex.Message);
+            }
+            finally
+            {
+                await AppState.RefreshServiceStateAsync();
+                UiHeartbeat.SetStage("готово");
+                RefreshStatus();
+            }
             return;
         }
 
         if (!EnsureReady()) return;
+        if (AppState.Service is null || AppState.Paths is null || AppState.Selected is null)
+        {
+            ShowError("Сначала выберите стратегию и укажите папку сборки.");
+            return;
+        }
 
         try
         {
             ToggleRunButton.IsEnabled = false;
-            ShowStatus("Запуск стратегии...");
-            UiHeartbeat.SetStage("запуск стратегии");
-            await AppState.StartAsync();
-            ShowStatus("Обход запущен: " + AppState.Selected?.Name);
+            UiHeartbeat.SetStage("включение обхода");
+            ShowStatus("Включение и добавление в автозапуск...");
+            await AppState.StopAsync();
+            AppState.GameFilter.Save(AppState.Paths);
+            var ok = await AppState.Service.InstallAsync(AppState.Selected, AppState.GameFilter);
+            if (ok)
+                ShowStatus("Обход включён, автозапуск включён.");
+            else
+                ShowError("Не удалось включить службу. Проверьте права администратора и журнал.");
         }
         catch (Exception ex)
         {
-            AppLog.Error("Не удалось запустить стратегию", ex);
+            AppLog.Error("Не удалось включить обход", ex);
             ShowError(ex.Message);
-            ShowStatus("Не удалось запустить стратегию.");
+            ShowStatus("Не удалось включить обход.");
         }
         finally
         {
-            ToggleRunButton.IsEnabled = true;
+            await AppState.RefreshServiceStateAsync();
             UiHeartbeat.SetStage("готово");
-            AppLog.Info("Обход: " + (AppState.Selected?.Name ?? "-"));
             RefreshStatus();
         }
     }
