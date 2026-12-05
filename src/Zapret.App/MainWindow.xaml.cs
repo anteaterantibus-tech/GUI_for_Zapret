@@ -384,6 +384,7 @@ public partial class MainWindow : Window
             UiHeartbeat.SetStage("включение обхода");
             ShowStatus("Включение и добавление в автозапуск...");
             await AppState.StopAsync();
+            await AppState.Service.StopOtherAsync();
             AppState.GameFilter.Save(AppState.Paths);
             var ok = await AppState.Service.InstallAsync(AppState.Selected, AppState.GameFilter);
             if (ok)
@@ -418,6 +419,7 @@ public partial class MainWindow : Window
             SidebarInstallServiceButton.IsEnabled = false;
             ShowStatus("Установка службы: " + AppState.Selected.Name + "...");
             await AppState.StopAsync();
+            await AppState.Service.StopOtherAsync();
             AppState.GameFilter.Save(AppState.Paths);
             var ok = await AppState.Service.InstallAsync(AppState.Selected, AppState.GameFilter);
             if (ok)
