@@ -12,9 +12,9 @@
     <RootNamespace>Zapret.App</RootNamespace>
     <ApplicationManifest Condition="'$(RequireAdmin)' != 'false'">app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <AssemblyTitle>Zapret Control</AssemblyTitle>
-    <Product>Zapret Control</Product>
-    <Version>1.0.14</Version>
+    <AssemblyTitle>Zapret Control 1.x</AssemblyTitle>
+    <Product>Zapret Control 1.x</Product>
+    <Version>1.10.4</Version>
     <NoWarn>CA1416;WFO0003</NoWarn>
   </PropertyGroup>
 

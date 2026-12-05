@@ -7,8 +7,8 @@ namespace Zapret.App;
 
 public partial class App : Application
 {
-    private const string MutexName = @"Local\ZapretControl.SingleInstance";
-    private const string ShowEventName = @"Local\ZapretControl.ShowWindow";
+    private const string MutexName = @"Local\ZapretControl1.SingleInstance";
+    private const string ShowEventName = @"Local\ZapretControl1.ShowWindow";
 
     private Mutex? _instanceMutex;
     public static EventWaitHandle? ShowEvent { get; private set; }

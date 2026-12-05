@@ -6,7 +6,7 @@ namespace Zapret.Core;
 public static class AppPaths
 {
     public static string DataDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ZapretControl");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ZapretControl1");
 
     public static string LogsDir => Path.Combine(DataDir, "logs");
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");

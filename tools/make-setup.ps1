@@ -15,7 +15,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = if ($match.Success) { $match.Groups[1].Value } else { "1.0.0" }
 }
 
-$payload = if (-not [string]::IsNullOrWhiteSpace($Payload)) { $Payload } else { Join-Path $root "release\ZapretControl-$Version.zip" }
+$payload = if (-not [string]::IsNullOrWhiteSpace($Payload)) { $Payload } else { Join-Path $root "release\1.x\ZapretControl-$Version.zip" }
 if (-not (Test-Path -LiteralPath $payload)) {
     Write-Host "Package zip not found, building it first..."
     & (Join-Path $PSScriptRoot "make-release.ps1") -Version $Version
@@ -27,7 +27,7 @@ $output = if (-not [string]::IsNullOrWhiteSpace($OutputName)) {
     Join-Path $root "release\$OutputName"
 }
 else {
-    Join-Path $root "release\ZapretControl-$Version-Setup.exe"
+    Join-Path $root "release\1.x\ZapretControl-$Version-Setup.exe"
 }
 
 if (-not $SkipPublish) {
@@ -71,7 +71,7 @@ Write-Host "[OK] Setup exe:      $output ($setupMb MB)"
 Write-Host "     Single file, contains the app and the payload."
 
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir (Join-Path $root "release")
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir (Join-Path $root "release\1.x") -Name "Zapret Control 1.x"
 }
 
-& (Join-Path $PSScriptRoot "cleanup-release.ps1") -ReleaseDir (Join-Path $root "release") -CurrentVersion $Version
+& (Join-Path $PSScriptRoot "cleanup-release.ps1") -ReleaseDir (Join-Path $root "release\1.x") -CurrentVersion $Version

@@ -64,7 +64,7 @@ public partial class UpdateView : UserControl, IRefreshableView
             var latest = await AppState.Updater.GetLatestReleaseAsync(ct);
             if (latest is null)
             {
-                StageText.Text = "GitHub недоступен. Проверьте подключение к интернету или прокси.";
+                StageText.Text = "Нет релизов линии zapret 1.x или GitHub недоступен. Проверьте подключение.";
                 return;
             }
 

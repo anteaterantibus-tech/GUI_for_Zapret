@@ -13,10 +13,10 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 
 $app = Join-Path $root "src\Zapret.App\Zapret.App.csproj"
 $dist = Join-Path $root "dist"
-$outDir = Join-Path $root "release"
+$outDir = Join-Path $root "release\1.x"
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
-$running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "ZapretControl*" }
+$running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "ZapretControl-1.*" -or $_.ProcessName -eq "ZapretControl" }
 if ($running) {
     Write-Host "[ERROR] Zapret Control is running. Close it (tray -> Exit) and run the build again." -ForegroundColor Red
     Write-Host "        Running: " + (($running | ForEach-Object { "$($_.ProcessName) ($($_.Id))" }) -join ", ")
@@ -61,7 +61,7 @@ Write-Host "[OK] $portable ($mb MB)"
 # A stable desktop shortcut: its name never contains the version, but it always
 # points to the freshly built portable release exe.
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $outDir
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $outDir -Name "Zapret Control 1.x"
 }
 
 Write-Host "[OK] $distPortable"

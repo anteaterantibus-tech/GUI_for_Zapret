@@ -17,7 +17,7 @@ public enum ServiceState
 /// </summary>
 public sealed class ServiceManager
 {
-    public const string ServiceName = "zapret";
+    public const string ServiceName = "zapret1";
     public const string DriverName = "WinDivert";
     public const string StrategyValueName = "zapret-discord-youtube";
 
@@ -69,7 +69,7 @@ public sealed class ServiceManager
             "start=", "auto").ConfigureAwait(false);
         if (!create.Ok) return false;
 
-        await WindowsProcess.ScAsync("description", ServiceName, "Zapret DPI bypass software (Zapret Control)").ConfigureAwait(false);
+        await WindowsProcess.ScAsync("description", ServiceName, "Zapret 1.x DPI bypass software (Zapret Control 1.x)").ConfigureAwait(false);
         await WindowsProcess.RunAsync("reg.exe", new[]
         {
             "add", $@"HKLM\System\CurrentControlSet\Services\{ServiceName}",

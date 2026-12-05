@@ -1,6 +1,6 @@
 param(
     [string]$Source = "",
-    [string]$InstallDir = "$env:LOCALAPPDATA\ZapretControl",
+    [string]$InstallDir = "$env:LOCALAPPDATA\ZapretControl1",
     [switch]$Uninstall,
     [switch]$NoDesktopShortcut,
     [switch]$NoZapret
@@ -12,8 +12,8 @@ function Get-ShortcutPaths {
     $desktop = [Environment]::GetFolderPath("Desktop")
     $startMenu = [Environment]::GetFolderPath("Programs")
     return @{
-        Desktop = Join-Path $desktop "Zapret Control.lnk"
-        StartMenu = Join-Path $startMenu "Zapret Control.lnk"
+        Desktop = Join-Path $desktop "Zapret Control 1.x.lnk"
+        StartMenu = Join-Path $startMenu "Zapret Control 1.x.lnk"
     }
 }
 
@@ -38,9 +38,9 @@ if ($Uninstall) {
     if (Test-Path -LiteralPath $InstallDir) {
         Remove-Item -LiteralPath $InstallDir -Recurse -Force
     }
-    Write-Host "[OK] Zapret Control removed from $InstallDir" -ForegroundColor Green
-    Write-Host "     The zapret service and your settings were not touched."
-    Write-Host "     Settings: $env:APPDATA\ZapretControl"
+    Write-Host "[OK] Zapret Control 1.x removed from $InstallDir" -ForegroundColor Green
+    Write-Host "     The zapret1 service and your settings were not touched."
+    Write-Host "     Settings: $env:APPDATA\ZapretControl1"
     exit 0
 }
 
@@ -140,7 +140,7 @@ foreach ($lnk in $targets) {
     $sc.TargetPath = $targetExe
     $sc.WorkingDirectory = $InstallDir
     $sc.IconLocation = "$targetExe,0"
-    $sc.Description = "Zapret Control"
+    $sc.Description = "Zapret Control 1.x"
     $sc.Save()
     Write-Host "[OK] Shortcut: $lnk"
 }

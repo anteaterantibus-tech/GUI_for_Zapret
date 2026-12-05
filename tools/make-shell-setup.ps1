@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath $distExe)) {
     exit 1
 }
 
-$outDir = Join-Path $root "release"
+$outDir = Join-Path $root "release\1.x"
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
 $packageName = "ZapretControl-$Version-Shell"
@@ -56,10 +56,11 @@ pause
 Set-Content -LiteralPath (Join-Path $packageDir "uninstall.cmd") -Value $uninstallCmd -Encoding ASCII
 
 $readme = @"
-Zapret Control $Version (только оболочка)
-========================================
+Zapret Control 1.x $Version (только оболочка)
+=============================================
 
 Это установщик только графической оболочки. Стратегии и сборка zapret в него не входят.
+Эта линия работает только с движком zapret 1.x.
 
 Zapret Control не является средством обхода. Это оболочка для проекта
 zapret-discord-youtube (движок zapret от bol-van): своего механизма обхода,
@@ -68,17 +69,17 @@ VPN или прокси в приложении нет.
 Установка
 ---------
 1. Запустите install.cmd или ZapretControl-$Version-Setup-Shell.exe.
-2. Приложение скопируется в %LOCALAPPDATA%\ZapretControl, появятся ярлыки.
-3. Скачайте zapret-discord-youtube:
-   https://github.com/Flowseal/zapret-discord-youtube/releases/latest
+2. Приложение скопируется в %LOCALAPPDATA%\ZapretControl1, появятся ярлыки.
+3. Скачайте zapret-discord-youtube версии 1.10.4:
+   https://github.com/Flowseal/zapret-discord-youtube/releases/tag/1.10.4
 4. Распакуйте сборку в папку без кириллицы в пути.
-5. Запустите Zapret Control и укажите папку сборки в «Настройках».
+5. Запустите Zapret Control 1.x и укажите папку сборки в «Настройках».
 
 Можно и без установки: ZapretControl.exe работает как portable.
 
 Удаление
 --------
-Запустите uninstall.cmd. Служба zapret и настройки в %APPDATA%\ZapretControl
+Запустите uninstall.cmd. Служба zapret1 и настройки в %APPDATA%\ZapretControl1
 не удаляются.
 "@
 Set-Content -LiteralPath (Join-Path $packageDir "README.txt") -Value $readme -Encoding UTF8

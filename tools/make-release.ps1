@@ -14,7 +14,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
-    $OutputDir = Join-Path $root "release"
+    $OutputDir = Join-Path $root "release\1.x"
 }
 
 $distDir = Join-Path $root "dist"
@@ -106,21 +106,22 @@ foreach ($userFile in @(
 }
 
 $readme = @"
-Zapret Control $Version
-========================
+Zapret Control 1.x $Version
+===========================
 
 Что это
 -------
 Графическая оболочка для сборки zapret-discord-youtube $upstreamVersion.
 Запускает обход Discord, YouTube и других сервисов без консоли и bat-файлов.
+Эта линия работает только с движком zapret 1.x и не обновляется на 2.x.
 
 Как поставить
 -------------
 1. Распакуйте этот архив в любую папку (не запускайте из архива).
 2. Запустите install.cmd.
-   Приложение скопируется в %LOCALAPPDATA%\ZapretControl,
+   Приложение скопируется в %LOCALAPPDATA%\ZapretControl1,
    рядом появится папка zapret со сборкой, на рабочем столе и в меню Пуск будут ярлыки.
-3. Запустите Zapret Control с ярлыка и подтвердите запрос администратора.
+3. Запустите Zapret Control 1.x с ярлыка и подтвердите запрос администратора.
 4. В открывшейся инструкции нажмите «Подобрать», дождитесь результата,
    запустите лучшую стратегию и нажмите «В автозапуск».
 
@@ -133,8 +134,8 @@ Zapret Control $Version
 
 Удаление
 --------
-Запустите uninstall.cmd. Служба zapret и настройки не удаляются:
-их можно убрать в самом приложении и в %APPDATA%\ZapretControl.
+Запустите uninstall.cmd. Служба zapret1 и настройки не удаляются:
+их можно убрать в самом приложении и в %APPDATA%\ZapretControl1.
 
 Проверка файлов
 ---------------
@@ -170,7 +171,7 @@ if (-not (Test-Path -LiteralPath $releaseExe)) {
     }
 }
 if (-not $NoDesktopShortcut) {
-    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $OutputDir
+    & (Join-Path $PSScriptRoot "update-shortcut.ps1") -ReleaseDir $OutputDir -Name "Zapret Control 1.x"
 }
 
 & (Join-Path $PSScriptRoot "cleanup-release.ps1") -ReleaseDir $OutputDir -CurrentVersion $Version
