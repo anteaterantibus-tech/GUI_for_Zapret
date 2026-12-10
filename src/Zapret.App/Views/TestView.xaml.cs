@@ -152,6 +152,16 @@ public partial class TestView : UserControl, IRefreshableView
             return false;
         }
 
+        if (AppState.ServiceStateValue == ServiceState.Running && AppState.ServiceBelongsToRoot)
+        {
+            var confirm = MessageBox.Show(
+                "Запуск теста остановит работающую службу zapret.\n\n" +
+                "Автозапуск останется настроенным, но обход выключится до конца теста. " +
+                "После теста нажмите «Применить и включить».\n\nПродолжить?",
+                "Тест стратегий", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.OK) return false;
+        }
+
         if (AppState.ServiceStateValue == ServiceState.Pending)
         {
             MainWindow.ShowError("Служба zapret перезапускается. Дождитесь завершения.");
