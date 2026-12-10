@@ -76,7 +76,6 @@ var targets = new List<ProbeTarget>
     new("YouTube видео", "https://redirector.googlevideo.com", "redirector.googlevideo.com"),
     new("Google", "https://www.google.com", "www.google.com"),
     new("Cloudflare", "https://www.cloudflare.com", "www.cloudflare.com"),
-    new("Telegram Web", "https://web.telegram.org", "web.telegram.org"),
     new("DNS Google", null, "8.8.8.8")
 };
 
@@ -167,7 +166,6 @@ static string Short(string name) => name switch
     "Discord CDN" => "CDN",
     "YouTube видео" => "YTvideo",
     "YouTube" => "YT",
-    "Telegram Web" => "TG",
     "DNS Google" => "DNS",
     _ => name.Replace(" ", "")
 };
