@@ -73,7 +73,8 @@
                                     IsEnabled="False" Click="Cancel_Click" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="ApplyBestButton" Content="Запустить лучшую" Style="{StaticResource ButtonBase}"
+                            <Button x:Name="ApplyBestButton" Content="Применить и включить" Style="{StaticResource ButtonBase}"
+                                    ToolTip="Применить лучшую стратегию, включить обход и добавить в автозапуск."
                                     IsEnabled="False" Click="ApplyBest_Click" />
                         </StackPanel>
                     </Grid>
