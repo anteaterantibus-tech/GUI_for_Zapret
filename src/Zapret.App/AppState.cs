@@ -146,6 +146,28 @@ public static class AppState
         StatusChanged?.Invoke();
     }
 
+    /// <summary>
+    /// Applies a strategy as the autostart service: stops the manual runner and
+    /// the other engine line, then installs and starts the service.
+    /// </summary>
+    public static async Task<bool> EnableServiceAsync(Strategy strategy)
+    {
+        if (Service is null || Paths is null)
+            throw new InvalidOperationException("Сборка zapret не найдена.");
+
+        Selected = strategy;
+        Settings.LastStrategy = strategy.Name;
+        Settings.Save();
+
+        await StopAsync().ConfigureAwait(true);
+        await Service.StopOtherAsync().ConfigureAwait(true);
+        GameFilter.Save(Paths);
+        var ok = await Service.InstallAsync(strategy, GameFilter).ConfigureAwait(true);
+        await RefreshServiceStateAsync().ConfigureAwait(true);
+        StatusChanged?.Invoke();
+        return ok;
+    }
+
     public static void Stop()
     {
         var runner = Runner;

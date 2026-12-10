@@ -353,10 +353,7 @@ public partial class MainWindow : Window
             ToggleRunButton.IsEnabled = false;
             UiHeartbeat.SetStage("включение обхода");
             ShowStatus("Включение и добавление в автозапуск...");
-            await AppState.StopAsync();
-            await AppState.Service.StopOtherAsync();
-            AppState.GameFilter.Save(AppState.Paths);
-            var ok = await AppState.Service.InstallAsync(AppState.Selected, AppState.GameFilter);
+            var ok = await AppState.EnableServiceAsync(AppState.Selected);
             if (ok)
                 ShowStatus("Обход включён, автозапуск включён.");
             else
