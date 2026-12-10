@@ -12,7 +12,7 @@
     <AssemblyTitle>Zapret Control 1.x Setup</AssemblyTitle>
     <Product>Zapret Control 1.x</Product>
     <Description>Zapret Control 1.x installer</Description>
-    <Version>1.10.4</Version>
+    <Version>1.10.4.1</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>

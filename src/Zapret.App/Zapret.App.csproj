@@ -14,7 +14,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyTitle>Zapret Control 1.x</AssemblyTitle>
     <Product>Zapret Control 1.x</Product>
-    <Version>1.10.4</Version>
+    <Version>1.10.4.1</Version>
     <NoWarn>CA1416;WFO0003</NoWarn>
   </PropertyGroup>
 

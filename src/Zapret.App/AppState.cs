@@ -13,6 +13,7 @@ public static class AppState
     public static ServiceManager? Service { get; private set; }
     public static UserLists? Lists { get; private set; }
     public static UpdateService Updater { get; } = new();
+    public static ShellUpdateService ShellUpdates { get; } = new();
     public static Strategy? Selected { get; private set; }
     public static ServiceState ServiceStateValue { get; private set; } = ServiceState.NotInstalled;
 

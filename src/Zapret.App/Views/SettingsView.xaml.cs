@@ -24,6 +24,7 @@ public partial class SettingsView : UserControl, IRefreshableView
         TrayCheck.IsChecked = AppState.Settings.MinimizeToTray;
         UpdateCheckBox.IsChecked = AppState.Settings.CheckUpdatesOnStart;
         AutoInstallCheck.IsChecked = AppState.Settings.AutoInstallUpdates;
+        ShellUpdateCheck.IsChecked = AppState.Settings.CheckShellUpdatesOnStart;
         AutoSwitchCheck.IsChecked = AppState.Settings.AutoSwitchStrategy;
         SelectComboByTag(AutoSwitchIntervalCombo, AppState.Settings.AutoSwitchIntervalMinutes.ToString());
         SelectComboByTag(AutoSwitchTopCombo, AppState.Settings.AutoSwitchTop.ToString());
@@ -41,7 +42,7 @@ public partial class SettingsView : UserControl, IRefreshableView
 
         var enabled = AppState.Settings.Targets.Count(t => t.Enabled);
         TargetsText.Text = $"Целей в списке: {AppState.Settings.Targets.Count}, включено: {enabled}.";
-        AboutText.Text = $"Zapret Control 1.x {AppInfo.Version}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nwinws.exe: {AppState.Paths?.WinwsExe ?? "-"}";
+        AboutText.Text = $"Zapret Control 1.x {AppInfo.DisplayVersion}\nUpstream: github.com/{AppInfo.UpstreamRepo}\nwinws.exe: {AppState.Paths?.WinwsExe ?? "-"}";
         _loading = false;
     }
 
@@ -97,6 +98,7 @@ public partial class SettingsView : UserControl, IRefreshableView
         AppState.Settings.MinimizeToTray = TrayCheck.IsChecked == true;
         AppState.Settings.CheckUpdatesOnStart = UpdateCheckBox.IsChecked == true;
         AppState.Settings.AutoInstallUpdates = AutoInstallCheck.IsChecked == true;
+        AppState.Settings.CheckShellUpdatesOnStart = ShellUpdateCheck.IsChecked == true;
         AppState.Settings.AutoSwitchStrategy = AutoSwitchCheck.IsChecked == true;
         AppState.Settings.Save();
 

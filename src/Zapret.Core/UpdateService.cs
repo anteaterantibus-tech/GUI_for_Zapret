@@ -10,6 +10,13 @@ public static class AppInfo
     public const string Name = "Zapret Control 1.x";
     public const string Version = "1.10.4";
 
+    /// <summary>Shell build number. Every shell-only release increments it.</summary>
+    public const int Build = 1;
+
+    public static string DisplayVersion => Build > 0 ? $"{Version} (сборка {Build})" : Version;
+
+    public static string ShellVersion => Build > 0 ? $"{Version}.{Build}" : Version;
+
     /// <summary>
     /// Major line of the zapret engine this build may install and update.
     /// The 1.x line stays on zapret 1.x forever: a 2.x archive is rejected
@@ -52,7 +59,10 @@ public static class AppInfo
     public const string UpstreamRepo = "Flowseal/zapret-discord-youtube";
 
     /// <summary>Filled in once we publish our own releases (self-update feed).</summary>
-    public const string SelfRepo = "";
+    public const string SelfRepo = "anteaterantibus-tech/GUI_for_Zapret";
+
+    /// <summary>Major line of shell releases this build reads: 2 for 2.x, 1 for 1.x.</summary>
+    public const int ShellLine = 1;
 }
 
 public sealed class ReleaseInfo

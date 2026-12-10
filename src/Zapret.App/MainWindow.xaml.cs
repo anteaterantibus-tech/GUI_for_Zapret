@@ -69,7 +69,7 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         AppLog.Info("OnLoaded: старт");
-        VersionText.Text = $"{AppInfo.DisplayName} {AppInfo.Version}";
+        VersionText.Text = $"{AppInfo.DisplayName} {AppInfo.DisplayVersion}";
 
         if (AppState.Paths is null)
         {
@@ -95,6 +95,12 @@ public partial class MainWindow : Window
         Navigate(AppState.Paths is null ? "settings" : "strategies");
         AppLog.Info("OnLoaded: навигация выполнена");
         RefreshStatus();
+
+        if (AppState.Settings.CheckShellUpdatesOnStart &&
+            !Environment.GetCommandLineArgs().Contains("--minimized"))
+        {
+            _ = CheckShellUpdatesAsync(false);
+        }
 
         if (AppState.Paths is not null && !AppState.Settings.HasSeenGuide && !Environment.GetCommandLineArgs().Contains("--minimized"))
         {
@@ -563,6 +569,83 @@ public partial class MainWindow : Window
         {
             AppLog.Error("Не удалось скачать сборку zapret", ex);
             ShowError("Не удалось скачать сборку zapret: " + ex.Message);
+        }
+        finally
+        {
+            AppState.Busy = false;
+        }
+    }
+
+    public async Task CheckShellUpdatesAsync(bool manual)
+    {
+        try
+        {
+            var release = await AppState.ShellUpdates.GetLatestAsync();
+            if (release is null)
+            {
+                if (manual) ShowError("Не удалось проверить обновления оболочки. Проверьте интернет.");
+                return;
+            }
+
+            if (!ShellUpdateService.IsNewer(release.Tag, AppInfo.ShellVersion))
+            {
+                if (manual) ShowInfo($"Установлена последняя версия оболочки: {AppInfo.DisplayVersion}.");
+                return;
+            }
+
+            if (!manual &&
+                string.Equals(AppState.Settings.SkippedShellVersion, release.Tag, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var window = new ShellUpdateWindow(release) { Owner = this };
+            if (window.ShowDialog() != true) return;
+
+            switch (window.Choice)
+            {
+                case ShellUpdateChoice.Skip:
+                    AppState.Settings.SkippedShellVersion = release.Tag;
+                    AppState.Settings.Save();
+                    ShowStatus($"Версия оболочки {release.Version} пропущена.");
+                    break;
+
+                case ShellUpdateChoice.UpdateNow:
+                    await InstallShellUpdateAsync(release);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не удалось проверить обновление оболочки", ex);
+            if (manual) ShowError(ex.Message);
+        }
+    }
+
+    private async Task InstallShellUpdateAsync(ShellReleaseInfo release)
+    {
+        if (AppState.Busy)
+        {
+            ShowError("Дождитесь завершения текущей операции.");
+            return;
+        }
+
+        AppState.Busy = true;
+        try
+        {
+            ShowStatus($"Скачивание оболочки {release.Version}...");
+            var progress = new Progress<double>(p =>
+                ShowStatus($"Скачивание оболочки {release.Version}: {p:P0}"));
+            var file = await AppState.ShellUpdates.DownloadAsync(release, progress);
+
+            ShowStatus("Запуск обновления оболочки...");
+            ShellUpdater.Launch(file);
+            ExitApplication();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не удалось обновить оболочку", ex);
+            ShowError("Не удалось обновить оболочку: " + ex.Message);
         }
         finally
         {

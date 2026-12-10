@@ -18,8 +18,9 @@
 
 ## Сборка и релиз
 
-- Линия 1.x: версия `1.10.4` задаётся в `src\Zapret.App\Zapret.App.csproj` и дублируется в `src\Zapret.Core\UpdateService.cs` (`AppInfo.Version`) и `src\Zapret.Setup\Zapret.Setup.csproj`. Движок и upstream: zapret 1.10.4.
-- Линия 2.x: версия `2.0.0` в тех же трёх местах. Движок и upstream: zapret 2.0.0.
+- Линия 1.x: основная версия `1.10.4` задаётся в `src\Zapret.App\Zapret.App.csproj` и дублируется в `src\Zapret.Core\UpdateService.cs` (`AppInfo.Version`) и `src\Zapret.Setup\Zapret.Setup.csproj`. Движок и upstream: zapret 1.10.4. Номер сборки оболочки хранится в `AppInfo.Build` и добавляется четвёртым числом: `1.10.4.1`.
+- Линия 2.x: основная версия `2.0.0` в тех же трёх местах, номер сборки в `AppInfo.Build`: `2.0.0.1`. Движок и upstream: zapret 2.0.0.
+- Самообновление оболочки читает релизы `anteaterantibus-tech/GUI_for_Zapret` (`AppInfo.SelfRepo`). Тег релиза содержит полную версию с номером сборки, например `v1.10.4.1`, ассет для замены: `ZapretControl-<версия>-Portable.exe`.
 - Линия 1.x собирается в `release\1.x\`, линия 2.x в `release\`. У каждой линии свой `backup\`.
 - Линия 1.x принимает только обновления движка с major 1, линия 2.x только с major 2 и выше. Проверка в `UpdateService` (`AppInfo.EngineMajor`), обход её не допускается.
 - Службы: `zapret1` для линии 1.x, `zapret` для линии 2.x. Данные: `%APPDATA%\ZapretControl1` и `%APPDATA%\ZapretControl`. Установка: `%LOCALAPPDATA%\ZapretControl1` и `%LOCALAPPDATA%\ZapretControl`.
