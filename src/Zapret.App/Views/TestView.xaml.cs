@@ -145,6 +145,19 @@ public partial class TestView : UserControl, IRefreshableView
             MainWindow.ShowError("Дождитесь завершения текущей операции (тест или обновление).");
             return false;
         }
+
+        if (AppState.ServiceStateValue == ServiceState.Running && !AppState.ServiceBelongsToRoot)
+        {
+            MainWindow.ShowError("Служба zapret запущена из другой папки. Остановите её в той установке.");
+            return false;
+        }
+
+        if (AppState.ServiceStateValue == ServiceState.Pending)
+        {
+            MainWindow.ShowError("Служба zapret перезапускается. Дождитесь завершения.");
+            return false;
+        }
+
         return true;
     }
 
@@ -168,6 +181,21 @@ public partial class TestView : UserControl, IRefreshableView
         _rows.Clear();
         _progressRows.Clear();
         ResultsGrid.ItemsSource = _progressRows;
+
+        if (AppState.ServiceStateValue == ServiceState.Running && AppState.ServiceBelongsToRoot && AppState.Service is not null)
+        {
+            StageText.Text = "Остановка службы на время теста...";
+            try
+            {
+                await AppState.Service.StopAsync(cts.Token);
+                await AppState.RefreshServiceStateAsync();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Не удалось остановить службу перед тестом: " + ex.Message);
+            }
+        }
+
         TestNoteText.Text = "Промежуточные ошибки могут включать сервисы, недоступные у всех стратегий. " +
                            "В конце такие сервисы исключаются из оценки, поэтому итоговое число ошибок может быть меньше.";
         TestNoteText.Visibility = Visibility.Visible;
