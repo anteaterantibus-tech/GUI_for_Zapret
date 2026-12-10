@@ -103,6 +103,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        AppState.StopWatchdog();
         AppLog.Info($"Выход, код {e.ApplicationExitCode}");
         base.OnExit(e);
     }

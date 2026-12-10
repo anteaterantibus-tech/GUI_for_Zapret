@@ -53,6 +53,8 @@ public static class AppState
 
         if (Settings.Targets.Count == 0)
             Settings.Targets = AppSettings.DefaultTargets();
+
+        StartWatchdog();
     }
 
     public static bool TrySetRoot(string root, out string message)
@@ -227,6 +229,138 @@ public static class AppState
 
     public static IReadOnlyList<ProbeTarget> ActiveTargets() =>
         Settings.Targets.Where(t => t.Enabled).Select(t => t.ToProbeTarget()).ToList();
+
+    // ---------- automatic strategy failover ----------
+
+    public static event Action<string>? AutoSwitchNotice;
+
+    private static CancellationTokenSource? _watchdogCts;
+    private static Task? _watchdogTask;
+    private static int _autoSwitchFailures;
+    private static DateTime _lastAutoSwitchUtc = DateTime.MinValue;
+    private static readonly HashSet<string> _autoSwitchTried = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Starts the background watchdog when the setting is on.</summary>
+    public static void StartWatchdog()
+    {
+        if (!Settings.AutoSwitchStrategy) { StopWatchdog(); return; }
+        if (_watchdogTask is { IsCompleted: false }) return;
+
+        _watchdogCts = new CancellationTokenSource();
+        _watchdogTask = Task.Run(() => WatchdogLoopAsync(_watchdogCts.Token));
+    }
+
+    public static void StopWatchdog()
+    {
+        try { _watchdogCts?.Cancel(); } catch { }
+        _watchdogCts?.Dispose();
+        _watchdogCts = null;
+        _watchdogTask = null;
+    }
+
+    private static async Task WatchdogLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            var minutes = Math.Clamp(Settings.AutoSwitchIntervalMinutes, 1, 24 * 60);
+            try { await Task.Delay(TimeSpan.FromMinutes(minutes), ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+
+            try { await CheckAndSwitchAsync(ct).ConfigureAwait(false); }
+            catch (Exception ex) { AppLog.Warn("Автопереключение: " + ex.Message); }
+        }
+    }
+
+    private static async Task CheckAndSwitchAsync(CancellationToken ct)
+    {
+        if (Busy || !IsBypassActive()) { _autoSwitchFailures = 0; return; }
+
+        var serviceTargets = Settings.Targets
+            .Where(t => t.Enabled && !IsControlTarget(t))
+            .Take(3)
+            .Select(t => t.ToProbeTarget())
+            .ToList();
+        if (serviceTargets.Count == 0) return;
+
+        var prober = new Prober(Settings.ProbeTimeoutSeconds);
+        var outcomes = new List<ProbeOutcome>();
+        foreach (var target in serviceTargets)
+            outcomes.Add(await prober.ProbeAsync(target, ct).ConfigureAwait(false));
+
+        var control = new ProbeTarget("Контроль", "https://www.google.com", "www.google.com");
+        var controlOutcome = await prober.ProbeAsync(control, ct).ConfigureAwait(false);
+
+        if (controlOutcome.Status == ProbeStatus.Fail)
+        {
+            _autoSwitchFailures = 0;
+            _autoSwitchTried.Clear();
+            AppLog.Info("Автопереключение: контрольный адрес недоступен, сеть или VPN.");
+            return;
+        }
+
+        if (outcomes.Any(o => o.Status != ProbeStatus.Fail))
+        {
+            _autoSwitchFailures = 0;
+            _autoSwitchTried.Clear();
+            return;
+        }
+
+        _autoSwitchFailures++;
+        AppLog.Warn($"Автопереключение: ошибка {_autoSwitchFailures}/{Math.Max(1, Settings.AutoSwitchFailureLimit)}.");
+        if (_autoSwitchFailures < Math.Max(1, Settings.AutoSwitchFailureLimit)) return;
+
+        _autoSwitchFailures = 0;
+        await SwitchToNextAsync(ct).ConfigureAwait(false);
+    }
+
+    private static bool IsControlTarget(TargetSetting target) =>
+        target.Name.Contains("Google", StringComparison.OrdinalIgnoreCase) ||
+        target.Name.Contains("DNS", StringComparison.OrdinalIgnoreCase) ||
+        (target.Url?.Contains("google.com", StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private static bool IsBypassActive() =>
+        IsRunning || (ServiceStateValue == ServiceState.Running && ServiceBelongsToRoot);
+
+    private static async Task SwitchToNextAsync(CancellationToken ct)
+    {
+        if ((DateTime.UtcNow - _lastAutoSwitchUtc).TotalMinutes < 5) return;
+
+        var ranking = (Settings.LastRanking ?? new List<string>())
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Max(1, Settings.AutoSwitchTop))
+            .ToList();
+        if (ranking.Count == 0) return;
+
+        var current = Selected?.Name;
+        var nextName = ranking.FirstOrDefault(n =>
+            !string.Equals(n, current, StringComparison.OrdinalIgnoreCase) &&
+            !_autoSwitchTried.Contains(n));
+
+        if (nextName is null)
+        {
+            _autoSwitchTried.Clear();
+            AutoSwitchNotice?.Invoke("Автопереключение: все стратегии из топ-" + ranking.Count + " проверены, ни одна не помогла.");
+            return;
+        }
+
+        var next = Find(nextName);
+        if (next is null) return;
+
+        _autoSwitchTried.Add(nextName);
+        var wasService = ServiceStateValue == ServiceState.Running && ServiceBelongsToRoot;
+        _lastAutoSwitchUtc = DateTime.UtcNow;
+        AppLog.Warn($"Автопереключение: {current ?? "?"} -> {next.Name}.");
+        AutoSwitchNotice?.Invoke($"Стратегия {(current ?? "?")} не работает, включаю {next.Name}.");
+
+        if (wasService)
+            await EnableServiceAsync(next).ConfigureAwait(false);
+        else
+            await StartAsync(next).ConfigureAwait(false);
+
+        await RefreshServiceStateAsync().ConfigureAwait(false);
+        RaiseStatus();
+    }
 
     public static void RaiseStatus() => StatusChanged?.Invoke();
 }
