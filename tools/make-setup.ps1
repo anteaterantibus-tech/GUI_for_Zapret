@@ -24,7 +24,7 @@ if (-not (Test-Path -LiteralPath $payload)) {
 $buildDir = Join-Path $root "setup\build"
 $stub = Join-Path $buildDir "ZapretControlSetup.exe"
 $output = if (-not [string]::IsNullOrWhiteSpace($OutputName)) {
-    Join-Path $root "release\$OutputName"
+    Join-Path $root "release\1.x\$OutputName"
 }
 else {
     Join-Path $root "release\1.x\ZapretControl-$Version-Setup.exe"
