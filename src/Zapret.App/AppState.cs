@@ -101,6 +101,7 @@ public static class AppState
 
     public static void Select(Strategy strategy)
     {
+        _autoSwitchTried.Clear();
         Selected = strategy;
         Settings.LastStrategy = strategy.Name;
         Settings.Save();
@@ -339,7 +340,6 @@ public static class AppState
 
         if (nextName is null)
         {
-            _autoSwitchTried.Clear();
             AutoSwitchNotice?.Invoke("Автопереключение: все стратегии из топ-" + ranking.Count + " проверены, ни одна не помогла.");
             return;
         }

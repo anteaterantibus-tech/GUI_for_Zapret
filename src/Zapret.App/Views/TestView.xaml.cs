@@ -243,11 +243,14 @@ public partial class TestView : UserControl, IRefreshableView
                 .ThenByDescending(r => r.Score)
                 .ToList();
 
-            AppState.Settings.LastRanking = sorted
-                .Select(r => r.Strategy.Name)
-                .Take(5)
-                .ToList();
-            AppState.Settings.Save();
+            if (candidates.Count >= 2)
+            {
+                AppState.Settings.LastRanking = sorted
+                    .Select(r => r.Strategy.Name)
+                    .Take(5)
+                    .ToList();
+                AppState.Settings.Save();
+            }
 
             var best = sorted.FirstOrDefault();
             var ties = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
