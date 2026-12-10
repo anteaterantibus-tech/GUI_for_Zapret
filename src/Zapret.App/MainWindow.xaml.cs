@@ -74,17 +74,22 @@ public partial class MainWindow : Window
         if (AppState.Paths is null)
         {
             var choice = MessageBox.Show(
-                "Папка со сборкой zapret не найдена.\n\n" +
-                "Если у вас уже есть папка Zapret 1.x, нажмите «Нет» и укажите её: " +
-                "приложение обновит её до 2.0 на месте и сохранит списки.\n\n" +
-                "«Да» скачает чистую сборку 2.0 в %LOCALAPPDATA%\\ZapretControl\\zapret. " +
-                "Списки из другой папки туда автоматически не переносятся, их можно загрузить " +
-                "в разделе «Списки и фильтры».\n\n" +
-                "Да - скачать чистую сборку, Нет - указать папку вручную.",
-                "Zapret Control", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                "Есть ли у вас уже папка со сборкой zapret?\n\n" +
+                "Да - указать существующую папку.\n" +
+                "Нет - скачать официальную сборку в выбранное место.\n" +
+                "Отмена - настроить позже.\n\n" +
+                "Для скачивания выбирайте путь без кириллицы, например C:\\zapret2.",
+                "Первый запуск", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
-            if (choice == MessageBoxResult.Yes) await DownloadFreshBuildAsync();
-            else if (choice == MessageBoxResult.No) AskForFolder();
+            if (choice == MessageBoxResult.Yes)
+            {
+                AskForFolder();
+            }
+            else if (choice == MessageBoxResult.No)
+            {
+                var folder = AskDownloadFolder();
+                if (folder is not null) await DownloadFreshBuildAsync(folder);
+            }
         }
 
         Navigate(AppState.Paths is null ? "settings" : "strategies");
@@ -522,6 +527,17 @@ public partial class MainWindow : Window
 
         if (dialog.ShowDialog(this) != true) return;
 
+        if (ContainsCyrillic(dialog.FolderName))
+        {
+            var proceed = MessageBox.Show(
+                "В пути есть кириллица: " + dialog.FolderName + "\n\n" +
+                "Приложение поддерживает такие пути, но служба и некоторые стратегии могут работать нестабильно. " +
+                "Лучше выбрать папку без русских букв, например C:\\zapret2.\n\n" +
+                "Продолжить с этим путём?",
+                "Кириллица в пути", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (proceed != MessageBoxResult.Yes) return;
+        }
+
         if (AppState.TrySetRoot(dialog.FolderName, out var message))
         {
             ShowStatus(message);
@@ -536,17 +552,62 @@ public partial class MainWindow : Window
         }
     }
 
+    private string? AskDownloadFolder()
+    {
+        while (true)
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = "Куда сохранить zapret (путь без кириллицы, например C:\\zapret2)",
+                Multiselect = false
+            };
+            if (dialog.ShowDialog(this) != true) return null;
+
+            var folder = dialog.FolderName;
+            if (ContainsCyrillic(folder))
+            {
+                ShowError("В пути есть кириллица. Выберите папку без русских букв, например C:\\zapret2.");
+                continue;
+            }
+
+            if (IsDriveRoot(folder))
+            {
+                ShowError("Нельзя сохранять сборку в корень диска. Выберите папку, например C:\\zapret2.");
+                continue;
+            }
+
+            if (Directory.Exists(folder) &&
+                Directory.EnumerateFileSystemEntries(folder).Any() &&
+                !File.Exists(Path.Combine(folder, "bin", "winws2.exe")) &&
+                !File.Exists(Path.Combine(folder, "bin", "winws.exe")))
+            {
+                var proceed = MessageBox.Show(
+                    "Папка не пустая и не похожа на сборку zapret:\n" + folder + "\n\n" +
+                    "Продолжить и установить сборку сюда?",
+                    "Папка не пустая", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (proceed != MessageBoxResult.Yes) continue;
+            }
+
+            return folder;
+        }
+    }
+
+    private static bool ContainsCyrillic(string path) =>
+        path.Any(c => (c >= 'А' && c <= 'я') || c == 'Ё' || c == 'ё');
+
+    private static bool IsDriveRoot(string path)
+    {
+        var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var root = Path.GetPathRoot(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return !string.IsNullOrEmpty(root) && string.Equals(full, root, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// First run without a distribution: downloads the latest zapret-discord-youtube
-    /// release and unpacks it into %LOCALAPPDATA%\ZapretControl\zapret.
+    /// release and unpacks it into the chosen folder.
     /// </summary>
-    private async Task DownloadFreshBuildAsync()
+    private async Task DownloadFreshBuildAsync(string target)
     {
-        var target = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ZapretControl",
-            "zapret");
-
         AppState.Busy = true;
         try
         {
@@ -580,6 +641,8 @@ public partial class MainWindow : Window
             }
 
             ShowStatus($"Сборка zapret {outcome.NewVersion} установлена в {target}");
+            ShowInfo($"Сборка zapret {outcome.NewVersion} установлена в:\n{target}\n\n" +
+                     "Теперь выберите стратегию или нажмите «Найти лучшую», затем «Применить и включить».");
             _views.Clear();
             Navigate("strategies");
             RefreshStatus();
