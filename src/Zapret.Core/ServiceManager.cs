@@ -144,6 +144,24 @@ public sealed class ServiceManager
         WindowsProcess.KillAll("winws2");
     }
 
+    /// <summary>Stops the service but keeps it installed, used before a strategy test.</summary>
+    public async Task<bool> StopAsync(CancellationToken ct = default)
+    {
+        var state = await WindowsProcess.GetServiceStateAsync(ServiceName, ct).ConfigureAwait(false);
+        if (state is null or "STOPPED") return true;
+
+        await WindowsProcess.ScAsync("stop", ServiceName).ConfigureAwait(false);
+        for (var i = 0; i < 40; i++)
+        {
+            await Task.Delay(250, ct).ConfigureAwait(false);
+            var s = await WindowsProcess.GetServiceStateAsync(ServiceName, ct).ConfigureAwait(false);
+            if (s is null or "STOPPED") break;
+        }
+        WindowsProcess.KillAll("winws");
+        WindowsProcess.KillAll("winws2");
+        return true;
+    }
+
     public async Task<bool> UninstallAsync(CancellationToken ct = default)
     {        if (!WindowsProcess.IsElevated)
             throw new InvalidOperationException("Удаление службы требует прав администратора.");
