@@ -90,7 +90,11 @@ public sealed class AppSettings
             if (File.Exists(AppPaths.SettingsFile))
             {
                 var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile), JsonOptions);
-                if (settings is not null) return settings;
+                if (settings is not null)
+                {
+                    settings.RemoveObsoleteTargets();
+                    return settings;
+                }
             }
         }
         catch
@@ -120,9 +124,20 @@ public sealed class AppSettings
         new() { Name = "YouTube превью", Url = "https://i.ytimg.com", PingHost = "i.ytimg.com" },
         new() { Name = "Google", Url = "https://www.google.com", PingHost = "www.google.com" },
         new() { Name = "Cloudflare", Url = "https://www.cloudflare.com", PingHost = "www.cloudflare.com" },
-        new() { Name = "Telegram Web", Url = "https://web.telegram.org", PingHost = "web.telegram.org" },
         new() { Name = "DNS Google", Url = null, PingHost = "8.8.8.8" }
     };
+
+    /// <summary>
+    /// Drops targets that cannot be fixed by a TCP desync strategy. Telegram
+    /// needs MTProto, so its web check only adds noise to the score.
+    /// </summary>
+    private void RemoveObsoleteTargets()
+    {
+        Targets ??= new List<TargetSetting>();
+        Targets.RemoveAll(t =>
+            string.Equals(t.Name, "Telegram Web", StringComparison.OrdinalIgnoreCase) &&
+            (t.Url?.Contains("web.telegram.org", StringComparison.OrdinalIgnoreCase) ?? false));
+    }
 
     public static List<TargetSetting> LoadTargetsFromFile(ZapretPaths paths)
     {

@@ -104,7 +104,7 @@ public partial class TestView : UserControl, IRefreshableView
         if (!CanRun(out var targets)) return;
 
         var candidates = AllStrategiesCheck.IsChecked == true
-            ? AppState.Strategies.OrderBy(s => s.Name.Length).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList()
+            ? AppState.Strategies.ToList()
             : AppState.Strategies.Where(s => s.Name == AppState.Selected?.Name).ToList();
 
         await RunAsync(candidates, targets);
@@ -246,16 +246,18 @@ public partial class TestView : UserControl, IRefreshableView
                 TestNoteText.Text = "Все выбранные сервисы были доступны хотя бы у одной стратегии.";
             }
 
-            var sorted = results
+            // Rank a copy to find the best strategies, but keep the results grid
+            // in the same order as the strategy list so the tab does not reshuffle.
+            var ranked = results
                 .OrderBy(r => r.QualityClass)
                 .ThenByDescending(r => r.Score)
                 .ToList();
 
-            var best = sorted.FirstOrDefault();
+            var best = ranked.FirstOrDefault();
             var ties = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (best is not null)
             {
-                foreach (var candidate in sorted
+                foreach (var candidate in ranked
                              .Where(r => r.QualityClass == best.QualityClass && best.Score - r.Score <= 50)
                              .Take(3))
                 {
@@ -263,7 +265,13 @@ public partial class TestView : UserControl, IRefreshableView
                 }
             }
 
-            _rows = sorted.Select(r => ToRow(r, maxScore, ties.Contains(r.Strategy.Name) && ties.Count > 1)).ToList();
+            _rows = results
+                .Select(r => ToRow(
+                    r,
+                    maxScore,
+                    tie: ties.Contains(r.Strategy.Name) && ties.Count > 1,
+                    best: best is not null && r.Strategy.Name == best.Strategy.Name))
+                .ToList();
             ResultsGrid.ItemsSource = _rows;
 
             if (best is not null)
@@ -271,7 +279,7 @@ public partial class TestView : UserControl, IRefreshableView
                 ApplyBestButton.IsEnabled = true;
                 ResultsGrid.SelectedItem = _rows.FirstOrDefault(r => r.Strategy.Name == best.Strategy.Name);
                 var tieText = ties.Count > 1
-                    ? ties.Count >= sorted.Count
+                    ? ties.Count >= results.Count
                         ? "Все стратегии показали одинаковый результат на доступных сервисах. Проверьте 2-3 вручную."
                         : $"Равноценные кандидаты: {string.Join(", ", ties)}. Проверьте их вручную."
                     : $"Лучшая стратегия: {best.Strategy.Name} (качество {Quality(best, maxScore)}, проверки {best.OkRatio}, ошибок {best.Errors}).";
@@ -313,7 +321,7 @@ public partial class TestView : UserControl, IRefreshableView
     private static string Quality(StrategyTestResult result, double maxScore) =>
         maxScore > 0 ? $"{Math.Clamp(result.Score / maxScore * 100, 0, 100):0}%" : "-";
 
-    private static TestRow ToRow(StrategyTestResult result, double maxScore, bool tie = false)
+    private static TestRow ToRow(StrategyTestResult result, double maxScore, bool tie = false, bool best = false)
     {
         var details = new List<string>();
         details.Add($"{result.OkRatio}, {result.AvgLatencyMs:0} мс");
@@ -335,7 +343,11 @@ public partial class TestView : UserControl, IRefreshableView
             Checks = result.OkRatio,
             Errors = result.Errors.ToString(),
             Latency = result.AvgLatencyMs > 0 ? result.AvgLatencyMs.ToString("0") + " мс" : "-",
-            Verdict = tie ? "равноценно: " + result.Verdict : result.Verdict,
+            Verdict = best
+                ? "лучшая: " + result.Verdict
+                : tie
+                    ? "равноценно: " + result.Verdict
+                    : result.Verdict,
             Detail = string.Join("; ", details)
         };
     }
