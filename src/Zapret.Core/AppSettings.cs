@@ -75,6 +75,21 @@ public sealed class AppSettings
 
     public List<TargetSetting> Targets { get; set; } = new();
 
+    /// <summary>Switch to the next best tested strategy when the current one stops working.</summary>
+    public bool AutoSwitchStrategy { get; set; } = true;
+
+    /// <summary>How often the watchdog checks the active strategy, in minutes.</summary>
+    public int AutoSwitchIntervalMinutes { get; set; } = 30;
+
+    /// <summary>How many best strategies from the last test are used as failover candidates.</summary>
+    public int AutoSwitchTop { get; set; } = 5;
+
+    /// <summary>Consecutive failed checks before a switch.</summary>
+    public int AutoSwitchFailureLimit { get; set; } = 2;
+
+    /// <summary>Strategy names from the last test, best first.</summary>
+    public List<string> LastRanking { get; set; } = new();
+
     [JsonIgnore] public bool HasTargets => Targets.Count > 0;
 
     private static readonly JsonSerializerOptions JsonOptions = new()

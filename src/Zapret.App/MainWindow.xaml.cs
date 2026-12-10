@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         UiHeartbeat.Start(Dispatcher);
 
         AppState.StatusChanged += OnStatusChanged;
+        AppState.AutoSwitchNotice += OnAutoSwitchNotice;
         Loaded += OnLoaded;
         Closing += OnClosing;
         SourceInitialized += (_, _) => WindowChrome.UseThemeTitleBar(this, ThemeManager.Current == AppTheme.Dark);
@@ -239,6 +240,15 @@ public partial class MainWindow : Window
             return;
         }
         RefreshStatus();
+    }
+
+    private void OnAutoSwitchNotice(string message)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ShowStatus(message);
+            _tray?.ShowBalloonTip(5000, "Автопереключение", message, Forms.ToolTipIcon.Warning);
+        }));
     }
 
     private void RefreshStatus()

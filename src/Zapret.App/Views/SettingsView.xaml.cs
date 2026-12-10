@@ -24,6 +24,9 @@ public partial class SettingsView : UserControl, IRefreshableView
         TrayCheck.IsChecked = AppState.Settings.MinimizeToTray;
         UpdateCheckBox.IsChecked = AppState.Settings.CheckUpdatesOnStart;
         AutoInstallCheck.IsChecked = AppState.Settings.AutoInstallUpdates;
+        AutoSwitchCheck.IsChecked = AppState.Settings.AutoSwitchStrategy;
+        SelectComboByTag(AutoSwitchIntervalCombo, AppState.Settings.AutoSwitchIntervalMinutes.ToString());
+        SelectComboByTag(AutoSwitchTopCombo, AppState.Settings.AutoSwitchTop.ToString());
         foreach (var item in ThemeCombo.Items.OfType<ComboBoxItem>())
         {
             if (string.Equals(item.Tag as string,
@@ -83,6 +86,19 @@ public partial class SettingsView : UserControl, IRefreshableView
         RunAtLogonCheck.IsChecked = await IsRunAtLogonEnabledAsync();
     }
 
+    private static void SelectComboByTag(ComboBox combo, string tag)
+    {
+        foreach (var item in combo.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Tag as string, tag, StringComparison.Ordinal))
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+        combo.SelectedIndex = 0;
+    }
+
     private void Setting_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
@@ -91,9 +107,33 @@ public partial class SettingsView : UserControl, IRefreshableView
         AppState.Settings.MinimizeToTray = TrayCheck.IsChecked == true;
         AppState.Settings.CheckUpdatesOnStart = UpdateCheckBox.IsChecked == true;
         AppState.Settings.AutoInstallUpdates = AutoInstallCheck.IsChecked == true;
+        AppState.Settings.AutoSwitchStrategy = AutoSwitchCheck.IsChecked == true;
         AppState.Settings.Save();
 
+        AppState.StopWatchdog();
+        AppState.StartWatchdog();
         _ = SetRunAtLogonAsync(RunAtLogonCheck.IsChecked == true);
+    }
+
+    private void AutoSwitch_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+
+        if (AutoSwitchIntervalCombo.SelectedItem is ComboBoxItem interval &&
+            int.TryParse(interval.Tag as string, out var minutes))
+        {
+            AppState.Settings.AutoSwitchIntervalMinutes = minutes;
+        }
+
+        if (AutoSwitchTopCombo.SelectedItem is ComboBoxItem top &&
+            int.TryParse(top.Tag as string, out var count))
+        {
+            AppState.Settings.AutoSwitchTop = count;
+        }
+
+        AppState.Settings.Save();
+        AppState.StopWatchdog();
+        AppState.StartWatchdog();
     }
 
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

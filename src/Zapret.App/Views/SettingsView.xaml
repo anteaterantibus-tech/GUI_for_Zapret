@@ -84,6 +84,33 @@
 
             <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                 <StackPanel>
+                    <TextBlock Text="Автопереключение стратегий" Style="{StaticResource H2}" />
+                    <CheckBox x:Name="AutoSwitchCheck" Content="Переключать автоматически при сбое"
+                              Margin="0,10,0,0" Checked="Setting_Changed" Unchecked="Setting_Changed" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="Проверять каждые" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="AutoSwitchIntervalCombo" Width="90" SelectionChanged="AutoSwitch_Changed">
+                            <ComboBoxItem Content="15 мин" Tag="15" />
+                            <ComboBoxItem Content="30 мин" Tag="30" />
+                            <ComboBoxItem Content="60 мин" Tag="60" />
+                            <ComboBoxItem Content="120 мин" Tag="120" />
+                        </ComboBox>
+                        <TextBlock Text="использовать" VerticalAlignment="Center" Margin="10,0,8,0" />
+                        <ComboBox x:Name="AutoSwitchTopCombo" Width="60" SelectionChanged="AutoSwitch_Changed">
+                            <ComboBoxItem Content="3" Tag="3" />
+                            <ComboBoxItem Content="5" Tag="5" />
+                            <ComboBoxItem Content="8" Tag="8" />
+                            <ComboBoxItem Content="10" Tag="10" />
+                        </ComboBox>
+                        <TextBlock Text="лучших" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0"
+                               Text="Переключение после 2 ошибок подряд. Список берётся из последнего теста стратегий. Работает, пока приложение открыто в трее." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
                     <TextBlock Text="О приложении" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
                                Text="Zapret Control - графическая оболочка для сборки Flowseal/zapret-discord-youtube. Приложение не является VPN и не отправляет трафик через третьи серверы: оно запускает движок (winws2.exe в 2.0 или winws.exe в 1.x) из вашей папки сборки с теми же аргументами, что и .bat файлы." />

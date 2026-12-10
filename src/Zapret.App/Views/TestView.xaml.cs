@@ -251,6 +251,12 @@ public partial class TestView : UserControl, IRefreshableView
                 .ThenByDescending(r => r.Score)
                 .ToList();
 
+            AppState.Settings.LastRanking = sorted
+                .Select(r => r.Strategy.Name)
+                .Take(5)
+                .ToList();
+            AppState.Settings.Save();
+
             var best = sorted.FirstOrDefault();
             var ties = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (best is not null)
@@ -275,7 +281,7 @@ public partial class TestView : UserControl, IRefreshableView
                         ? "Все стратегии показали одинаковый результат на доступных сервисах. Проверьте 2-3 вручную."
                         : $"Равноценные кандидаты: {string.Join(", ", ties)}. Проверьте их вручную."
                     : $"Лучшая стратегия: {best.Strategy.Name} (качество {Quality(best, maxScore)}, проверки {best.OkRatio}, ошибок {best.Errors}).";
-                StageText.Text = tieText;
+                StageText.Text = tieText + " Топ-5 сохранён для автопереключения.";
             }
             else
             {
