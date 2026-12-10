@@ -56,6 +56,9 @@
                     <CheckBox x:Name="AutoInstallCheck"
                               Content="Устанавливать обновления автоматически при запуске"
                               Checked="Setting_Changed" Unchecked="Setting_Changed" />
+                    <CheckBox x:Name="ShellUpdateCheck"
+                              Content="Проверять обновления оболочки при запуске"
+                              Checked="Setting_Changed" Unchecked="Setting_Changed" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"
                                Text="Автоустановка скачивает релиз и ставит его без вопросов. Запущенная стратегия будет остановлена и запущена заново." />
                 </StackPanel>

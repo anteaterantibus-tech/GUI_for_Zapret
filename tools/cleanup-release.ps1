@@ -18,13 +18,13 @@ if ([string]::IsNullOrWhiteSpace($CurrentVersion)) {
 
 function ConvertTo-VersionKey([string]$value) {
     $parts = $value -split '\.'
-    $numbers = @(0, 0, 0)
-    for ($i = 0; $i -lt [Math]::Min(3, $parts.Count); $i++) {
+    $numbers = @(0, 0, 0, 0)
+    for ($i = 0; $i -lt [Math]::Min(4, $parts.Count); $i++) {
         $number = 0
         [void][int]::TryParse($parts[$i], [ref]$number)
         $numbers[$i] = $number
     }
-    return [version]::new($numbers[0], $numbers[1], $numbers[2])
+    return [version]::new($numbers[0], $numbers[1], $numbers[2], $numbers[3])
 }
 
 if (-not (Test-Path -LiteralPath $ReleaseDir)) {
@@ -35,7 +35,7 @@ if (-not (Test-Path -LiteralPath $ReleaseDir)) {
 $backupRoot = Join-Path $ReleaseDir "backup"
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
 
-$pattern = '^ZapretControl-(?<version>\d+\.\d+\.\d+)'
+$pattern = '^ZapretControl-(?<version>\d+\.\d+\.\d+(?:\.\d+)?)'
 $moved = 0
 
 foreach ($item in Get-ChildItem -LiteralPath $ReleaseDir) {
@@ -60,7 +60,7 @@ foreach ($item in Get-ChildItem -LiteralPath $ReleaseDir) {
 }
 
 $oldBackups = Get-ChildItem -LiteralPath $backupRoot -Directory |
-    Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and (ConvertTo-VersionKey $_.Name) -lt (ConvertTo-VersionKey $CurrentVersion) } |
+    Where-Object { $_.Name -match '^\d+\.\d+\.\d+(\.\d+)?$' -and (ConvertTo-VersionKey $_.Name) -lt (ConvertTo-VersionKey $CurrentVersion) } |
     Sort-Object { ConvertTo-VersionKey $_.Name } -Descending |
     Select-Object -Skip $KeepBackups
 

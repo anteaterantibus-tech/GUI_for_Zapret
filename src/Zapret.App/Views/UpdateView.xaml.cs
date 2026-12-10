@@ -123,6 +123,14 @@ public partial class UpdateView : UserControl, IRefreshableView
 
     private void CancelCheck_Click(object sender, RoutedEventArgs e) => _checkCts?.Cancel();
 
+    private void CheckShell_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current.MainWindow is MainWindow window)
+        {
+            _ = window.CheckShellUpdatesAsync(true);
+        }
+    }
+
     private static string BuildChangelog(IReadOnlyList<ReleaseInfo> releases)
     {
         if (releases.Count == 0) return "Список изменений недоступен.";

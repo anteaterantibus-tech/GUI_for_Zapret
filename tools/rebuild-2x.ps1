@@ -44,10 +44,12 @@ try {
         }
     }
 
-    $exe = Join-Path $root "release\ZapretControl-2.0.0-Portable.exe"
-    if (-not $NoRelaunch -and $wasRunning -and (Test-Path -LiteralPath $exe)) {
-        Write-Host "Relaunching Zapret Control 2.0.0..."
-        Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
+    $exe = Get-ChildItem -LiteralPath (Join-Path $root "release") -Filter "ZapretControl-*-Portable.exe" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $NoRelaunch -and $wasRunning -and $null -ne $exe) {
+        Write-Host ("Relaunching " + $exe.Name + "...")
+        Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName
     }
 }
 catch {

@@ -68,6 +68,12 @@ public sealed class AppSettings
     /// <summary>Download and install a new release automatically on start (no questions).</summary>
     public bool AutoInstallUpdates { get; set; }
 
+    /// <summary>Check the shell (this app) for a newer build on start.</summary>
+    public bool CheckShellUpdatesOnStart { get; set; } = true;
+
+    /// <summary>Shell release tag the user chose to skip; a newer tag prompts again.</summary>
+    public string? SkippedShellVersion { get; set; }
+
     public int ProbeTimeoutSeconds { get; set; } = 4;
     public bool RunDpiTest { get; set; } = true;
     public bool RunUdpTest { get; set; } = true;
