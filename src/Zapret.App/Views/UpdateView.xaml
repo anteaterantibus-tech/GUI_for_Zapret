@@ -21,7 +21,7 @@
                            Text="Сборка zapret обновляется прямо из GitHub: архив скачивается, проверяется и устанавливается поверх текущей версии. Пользовательские списки и настройки сохраняются." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="CheckShellButton" Content="Проверить оболочку" Style="{StaticResource SmallButton}"
+                <Button x:Name="CheckShellButton" Content="Проверить обновление оболочки" Style="{StaticResource SmallButton}"
                         Margin="0,0,8,0" Click="CheckShell_Click" />
                 <Button x:Name="CancelCheckButton" Content="Отмена" Style="{StaticResource ButtonBase}"
                         Margin="0,0,8,0" IsEnabled="False" Click="CancelCheck_Click" />
